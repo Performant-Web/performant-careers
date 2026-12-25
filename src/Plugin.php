@@ -32,6 +32,7 @@ final class Plugin {
 		( new Lifecycle() )->hook();
 		( new Expiry() )->hook();
 		( new Templates() )->hook();
+		( new JobData\Printer() )->hook();
 
 		/**
 		 * Fires once the plugin has booted.
