@@ -15,6 +15,15 @@ Performant Careers is in development and not yet released.
 
 Each job page shows the job's details and an Apply link, with plain classes your theme can style and no script or stylesheet of ours. A theme with its own `single-perfcareers_job.php` (or a block template of that name) is used instead; it can print the details with `Performant\Careers\Templates::details( $post )`.
 
+== Frequently Asked Questions ==
+
+= Another SEO plugin prints job data too =
+
+Performant Careers prints one JobPosting block on an open job page. Two filters let other plugins work with it:
+
+* `perfcareers_owns_jobposting` (default `true`): return `false` on a job to print no block there and leave JobPosting to the other plugin.
+* `perfcareers_jobposting` (`$data`, `$post`): change the JobPosting array before it is printed. Return an array; anything else prints nothing.
+
 == Privacy ==
 
 Performant Careers stores no applicant data and sends nothing off your site. When a job's apply link is a `mailto:` address, that address is shown as text on the job page.
@@ -25,4 +34,5 @@ Performant Careers stores no applicant data and sends nothing off your site. Whe
 * Activation flushes rewrite rules (every site on a network activation); deactivation clears scheduled events and keeps all data.
 * A job with a closing date stays open through that day (site time zone) and closes at the next midnight. One scheduled event per job clears the page cache at the close; no job data changes.
 * Job pages show the organisation, location, employment type, salary and closing date, then an Apply link (with the address as text for an email link). After the closing date the page still loads and says "This position is closed", with no Apply link. A theme's own single job template is used instead when it has one.
+* An open job page prints one schema.org JobPosting block (`application/ld+json`). Closed, draft, private and password-protected jobs, and jobs missing a required field, print none. Filters `perfcareers_owns_jobposting` and `perfcareers_jobposting` are documented in the FAQ.
 * In development.
