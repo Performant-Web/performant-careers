@@ -99,6 +99,7 @@ Chosen from the competitors' names and the seed searches in the research (volume
    - [ ] Given an apply link that is not `http(s)://` or `mailto:`, when saved, then it is rejected with a message and not stored.
    - [ ] Given neither a location nor the remote flag, when saved as published, then it publishes but F4 prints no markup, and the editor shows "Job data not printed: add a location or mark remote".
 2. **F2 Show the list:** insert the "Job list" block on a page.
+   - **Markup (provisional, Mike reviews at the release gate):** `<ul class="perfcareers-list">`, one `<li class="perfcareers-list__item">` per open job: the linked title, then "Remote" or the location in `<span class="perfcareers-list__place">`. Empty: `<p class="perfcareers-list__empty">`. No listing limit (P3); published, not password-protected, open by `Expiry`.
    - [ ] Given three open jobs and one expired, when the page loads, then three are listed, newest first, each linking to its page.
    - [ ] Given no open jobs, then the block shows the text "No open positions." (editable in the block).
    - [ ] Given the block on a page, when the page loads, then no script from us is on the page.

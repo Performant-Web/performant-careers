@@ -114,6 +114,19 @@ final class Templates {
 	}
 
 	/**
+	 * Where the job is, in words: "Remote", the place, or ''. The Job list shows it after the title.
+	 *
+	 * @param WP_Post $post The job.
+	 */
+	public static function place( WP_Post $post ): string {
+		return self::location(
+			static function ( string $key ) use ( $post ): string {
+				return (string) get_post_meta( $post->ID, $key, true );
+			}
+		);
+	}
+
+	/**
 	 * "Remote", or the place joined from its parts.
 	 *
 	 * @param callable(string):string $meta Reads one meta value.
