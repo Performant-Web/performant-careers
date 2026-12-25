@@ -61,7 +61,8 @@ class TemplatesTest extends WP_UnitTestCase {
 	 * @param \WP_Post $post The job.
 	 */
 	private function rendered_content( \WP_Post $post ): string {
-		$this->go_to( get_permalink( $post ) );
+		// The query var, not the pretty permalink: a multisite test install has no rewrite rules for the type.
+		$this->go_to( add_query_arg( 'perfcareers_job', $post->post_name, home_url( '/' ) ) );
 		the_post();
 		return (string) apply_filters( 'the_content', 'Tend the beds.' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- The core filter under test.
 	}
