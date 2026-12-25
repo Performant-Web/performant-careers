@@ -35,4 +35,5 @@ Performant Careers stores no applicant data and sends nothing off your site. Whe
 * A job with a closing date stays open through that day (site time zone) and closes at the next midnight. One scheduled event per job clears the page cache at the close; no job data changes.
 * Job pages show the organisation, location, employment type, salary and closing date, then an Apply link (with the address as text for an email link). After the closing date the page still loads and says "This position is closed", with no Apply link. A theme's own single job template is used instead when it has one.
 * An open job page prints one schema.org JobPosting block (`application/ld+json`). Closed, draft, private and password-protected jobs, and jobs missing a required field, print none. Filters `perfcareers_owns_jobposting` and `perfcareers_jobposting` are documented in the FAQ.
+* The "Job details" panel on a job says which required field stops the job data printing (for example "Job data not printed: add a location or mark remote"). The job still publishes; the message is shown only to editors in that panel, for drafts and published jobs.
 * In development.

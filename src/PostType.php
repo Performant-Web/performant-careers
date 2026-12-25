@@ -7,6 +7,7 @@
 
 namespace Performant\Careers;
 
+use Performant\Careers\Admin\Notice;
 use WP_Error;
 use WP_Post;
 
@@ -110,6 +111,7 @@ final class PostType {
 	 */
 	public function render( WP_Post $post ): void {
 		wp_nonce_field( self::ACTION, self::NONCE );
+		Notice::render( $post );
 		$value = function ( string $key ) use ( $post ): string {
 			return (string) get_post_meta( $post->ID, $key, true );
 		};
