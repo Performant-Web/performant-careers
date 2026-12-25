@@ -107,6 +107,7 @@ Chosen from the competitors' names and the seed searches in the research (volume
    - [ ] Given a `mailto:` apply link, then the button opens the address, and the address is shown as text.
    - [ ] Given a block theme and a theme file `single-perfcareers_job.php`, then the theme's file is used.
 4. **F4 Job data:** a single open job prints one `application/ld+json` block.
+   - **Properties (not yet checked against Google):** on 2026-12-25 the developer could not open Google's guide (network blocked; §15, 1 stays open). `JobData\Builder` follows the issue's mapping. Required here: title, description, datePosted, hiringOrganization name, and a locality or the remote flag, plus a country. Added when set: employmentType, validThrough (only with an end date), baseSalary (amount, currency and unit all set), url. Remote: `jobLocationType` TELECOMMUTE and `applicantLocationRequirements`. Description keeps p, br, ul, ol, li, strong, em, h2-h4. Re-read the guide and correct this list before release.
    - [ ] Given a job with all required fields, then the block has `@type` `JobPosting` with title, description, datePosted, hiringOrganization and a location or remote marker, and the required-fields test passes.
    - [ ] Given a job with a field missing, then no block is printed.
    - [ ] Given a description containing `</script>`, then the block is still valid JSON and does not end early (`JSON_HEX_TAG`).
