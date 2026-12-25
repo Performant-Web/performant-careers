@@ -29,7 +29,8 @@ class TemplatesTest extends WP_UnitTestCase {
 	}
 
 	public function tear_down(): void {
-		$GLOBALS['wp_theme_directories'] = array_values( array_diff( $GLOBALS['wp_theme_directories'], array( __DIR__ . '/fixtures/themes' ) ) );
+		// Undo register_theme_directory(); core has no unregister.
+		$GLOBALS['wp_theme_directories'] = array_values( array_diff( $GLOBALS['wp_theme_directories'], array( __DIR__ . '/fixtures/themes' ) ) ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		if ( get_stylesheet() !== $this->theme ) {
 			switch_theme( $this->theme );
 		}
@@ -62,7 +63,7 @@ class TemplatesTest extends WP_UnitTestCase {
 	private function rendered_content( \WP_Post $post ): string {
 		$this->go_to( get_permalink( $post ) );
 		the_post();
-		return (string) apply_filters( 'the_content', 'Tend the beds.' );
+		return (string) apply_filters( 'the_content', 'Tend the beds.' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- The core filter under test.
 	}
 
 	public function test_url_apply_link_has_noopener(): void {
@@ -85,6 +86,7 @@ class TemplatesTest extends WP_UnitTestCase {
 				Fields::END_DATE => '2026-01-10',
 			)
 		);
+
 		$after_close = ( new \DateTimeImmutable( '2026-01-11 00:00:00', wp_timezone() ) )->getTimestamp();
 
 		$html = Templates::details( $post, $after_close );
@@ -101,6 +103,7 @@ class TemplatesTest extends WP_UnitTestCase {
 				Fields::END_DATE => '2026-01-10',
 			)
 		);
+
 		$last_second = ( new \DateTimeImmutable( '2026-01-10 23:59:59', wp_timezone() ) )->getTimestamp();
 
 		$html = Templates::details( $post, $last_second );
@@ -161,17 +164,17 @@ class TemplatesTest extends WP_UnitTestCase {
 		$this->go_to( get_permalink( $page ) );
 		the_post();
 
-		$this->assertStringNotContainsString( 'perfcareers-job', (string) apply_filters( 'the_content', 'Hello.' ) );
+		$this->assertStringNotContainsString( 'perfcareers-job', (string) apply_filters( 'the_content', 'Hello.' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- The core filter under test.
 	}
 
 	public function test_theme_file_overrides_and_content_is_unchanged(): void {
-		$GLOBALS['wp_theme_directories'][] = __DIR__ . '/fixtures/themes';
+		register_theme_directory( __DIR__ . '/fixtures/themes' );
 		wp_clean_themes_cache();
 		switch_theme( 'perfcareers-override' );
 		$post = $this->job( array( Fields::APPLY => 'https://example.com/apply' ) );
 
 		$content  = $this->rendered_content( $post );
-		$template = apply_filters( 'template_include', get_single_template() );
+		$template = apply_filters( 'template_include', get_single_template() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- The core filter under test.
 
 		$this->assertSame( __DIR__ . '/fixtures/themes/perfcareers-override/single-perfcareers_job.php', $template );
 		$this->assertStringNotContainsString( 'perfcareers-job', $content );
