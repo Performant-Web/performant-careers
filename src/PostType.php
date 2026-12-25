@@ -19,6 +19,8 @@ final class PostType {
 	const TYPE   = 'perfcareers_job';
 	const NONCE  = 'perfcareers_job_fields';
 	const ACTION = 'perfcareers_job_fields';
+	const KEEP   = 'perfcareers_keep_data';
+	const GROUP  = 'perfcareers_settings';
 
 	/**
 	 * Hook into WordPress.
@@ -27,6 +29,8 @@ final class PostType {
 		add_action( 'init', array( $this, 'register' ) );
 		add_action( 'add_meta_boxes_' . self::TYPE, array( $this, 'add_meta_box' ) );
 		add_action( 'save_post_' . self::TYPE, array( $this, 'save' ) );
+		add_action( 'admin_init', array( $this, 'register_settings' ) );
+		add_action( 'admin_menu', array( $this, 'add_settings_page' ) );
 	}
 
 	/**
@@ -73,6 +77,51 @@ final class PostType {
 				)
 			);
 		}
+	}
+
+	/**
+	 * Register the one setting, "Keep data" (SPEC §9).
+	 */
+	public function register_settings(): void {
+		register_setting(
+			self::GROUP,
+			self::KEEP,
+			array(
+				'type'              => 'boolean',
+				'default'           => false,
+				'sanitize_callback' => 'rest_sanitize_boolean',
+				'autoload'          => false,
+			)
+		);
+	}
+
+	/**
+	 * Add Settings under the Jobs menu.
+	 */
+	public function add_settings_page(): void {
+		add_submenu_page(
+			'edit.php?post_type=' . self::TYPE,
+			__( 'Job settings', 'performant-careers' ),
+			__( 'Settings', 'performant-careers' ),
+			'manage_options',
+			'perfcareers-settings',
+			array( $this, 'render_settings' )
+		);
+	}
+
+	/**
+	 * Draw the settings page: one checkbox.
+	 */
+	public function render_settings(): void {
+		echo '<div class="wrap"><h1>' . esc_html__( 'Job settings', 'performant-careers' ) . '</h1>';
+		echo '<form method="post" action="options.php">';
+		settings_fields( self::GROUP );
+		echo '<table class="form-table" role="presentation"><tbody><tr><th scope="row">' . esc_html__( 'Keep data', 'performant-careers' ) . '</th><td><label for="' . esc_attr( self::KEEP ) . '">';
+		echo '<input type="hidden" name="' . esc_attr( self::KEEP ) . '" value="0" />';
+		echo '<input type="checkbox" id="' . esc_attr( self::KEEP ) . '" name="' . esc_attr( self::KEEP ) . '" value="1" ' . checked( (bool) get_option( self::KEEP, false ), true, false ) . ' /> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- checked() returns a fixed attribute.
+		echo esc_html__( 'Keep jobs when the plugin is deleted', 'performant-careers' ) . '</label></td></tr></tbody></table>';
+		submit_button();
+		echo '</form></div>';
 	}
 
 	/**

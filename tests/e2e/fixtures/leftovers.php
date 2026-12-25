@@ -4,7 +4,7 @@
  * `wp eval-file <this file>`, with the plugin inactive or uninstalled: it uses no plugin code.
  *
  * Prints a JSON list of what still carries our prefix, each as `<where>:<name>`: options and network
- * options, user and post meta keys, cron hooks on any site, Action Scheduler groups, tables, and an
+ * options, posts of our type, user and post meta keys, cron hooks on any site, Action Scheduler groups, tables, and an
  * uploads folder.
  *
  * @package Performant\Careers
@@ -33,6 +33,7 @@ foreach ( $perfcareers_sites as $perfcareers_site ) {
 	}
 	$perfcareers_scan( 'option', $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $perfcareers_like ) );
 	$perfcareers_scan( 'postmeta', $wpdb->prepare( "SELECT DISTINCT meta_key FROM {$wpdb->postmeta} WHERE meta_key LIKE %s", $perfcareers_like ) );
+	$perfcareers_scan( 'post', $wpdb->prepare( "SELECT CONCAT( post_type, '#', ID ) FROM {$wpdb->posts} WHERE post_type LIKE %s", $perfcareers_like ) );
 	wp_cache_delete( 'cron', 'options' );
 	foreach ( (array) _get_cron_array() as $perfcareers_hooks ) {
 		foreach ( array_keys( (array) $perfcareers_hooks ) as $perfcareers_hook ) {
