@@ -13,6 +13,8 @@ A careers page with your openings, an apply link, and job data Google accepts. C
 
 Performant Careers is in development and not yet released.
 
+Add the "Job list" block to any page to list your open jobs, newest first, each linking to its page. It has no listing limit and loads no script or stylesheet of ours: plain classes (`perfcareers-list`, `perfcareers-list__item`, `perfcareers-list__place`, `perfcareers-list__empty`) your theme can style.
+
 Each job page shows the job's details and an Apply link, with plain classes your theme can style and no script or stylesheet of ours. A theme with its own `single-perfcareers_job.php` (or a block template of that name) is used instead; it can print the details with `Performant\Careers\Templates::details( $post )`.
 
 == Frequently Asked Questions ==
@@ -36,4 +38,5 @@ Performant Careers stores no applicant data and sends nothing off your site. Whe
 * Job pages show the organisation, location, employment type, salary and closing date, then an Apply link (with the address as text for an email link). After the closing date the page still loads and says "This position is closed", with no Apply link. A theme's own single job template is used instead when it has one.
 * An open job page prints one schema.org JobPosting block (`application/ld+json`). Closed, draft, private and password-protected jobs, and jobs missing a required field, print none. Filters `perfcareers_owns_jobposting` and `perfcareers_jobposting` are documented in the FAQ.
 * The "Job details" panel on a job says which required field stops the job data printing (for example "Job data not printed: add a location or mark remote"). The job still publishes; the message is shown only to editors in that panel, for drafts and published jobs.
+* The "Job list" block lists every open job, newest first: the linked title, then "Remote" or the location. With no open jobs it shows "No open positions." (editable in the block's settings). Server-rendered, with no script or stylesheet of ours on the page.
 * In development.

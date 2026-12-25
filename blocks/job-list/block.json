@@ -1,0 +1,21 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "performant-careers/job-list",
+	"title": "Job list",
+	"category": "widgets",
+	"icon": "list-view",
+	"description": "Lists your open jobs, newest first.",
+	"keywords": [ "jobs", "careers", "vacancies" ],
+	"textdomain": "performant-careers",
+	"attributes": {
+		"emptyText": {
+			"type": "string",
+			"default": "No open positions."
+		}
+	},
+	"supports": {
+		"html": false
+	},
+	"editorScript": "file:./index.js"
+}

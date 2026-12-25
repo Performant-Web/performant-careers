@@ -32,6 +32,7 @@ final class Plugin {
 		( new Lifecycle() )->hook();
 		( new Expiry() )->hook();
 		( new Templates() )->hook();
+		( new ListBlock() )->hook();
 		( new JobData\Printer() )->hook();
 
 		/**
