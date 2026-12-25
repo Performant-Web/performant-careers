@@ -1,0 +1,102 @@
+<?php
+/**
+ * Activation and deactivation (SPEC §9 Lifecycle, §11, §14). Uninstall is separate.
+ *
+ * @package Performant\Careers
+ */
+
+namespace Performant\Careers;
+
+use WP_Site;
+
+/**
+ * Flushes rewrite rules on activation and clears scheduled events on deactivation. Touches no job data.
+ */
+final class Lifecycle {
+
+	const EXPIRE_HOOK = 'perfcareers_expire';
+
+	/**
+	 * Hook the new-site handler. Runs on every load, so a site created while the plugin is network active is covered.
+	 */
+	public function hook(): void {
+		add_action( 'wp_initialize_site', array( $this, 'initialize_site' ) );
+	}
+
+	/**
+	 * Activation callback.
+	 *
+	 * @param bool $network_wide True for a network activation.
+	 */
+	public static function activate( bool $network_wide = false ): void {
+		if ( $network_wide && is_multisite() ) {
+			self::each_site( array( self::class, 'reset_rules' ) );
+			return;
+		}
+		// The type registers on init, which has already run in this request without our rules.
+		( new PostType() )->register();
+		flush_rewrite_rules( false );
+	}
+
+	/**
+	 * Deactivation callback. Only events go; no data is touched.
+	 *
+	 * @param bool $network_wide True for a network deactivation.
+	 */
+	public static function deactivate( bool $network_wide = false ): void {
+		if ( $network_wide && is_multisite() ) {
+			self::each_site( array( self::class, 'clear_events' ) );
+			return;
+		}
+		self::clear_events();
+	}
+
+	/**
+	 * A site created later gets fresh rules, when the plugin is network active.
+	 *
+	 * @param WP_Site $site The new site.
+	 */
+	public function initialize_site( $site ): void {
+		if ( ! is_plugin_active_for_network( plugin_basename( PERFCAREERS_FILE ) ) ) {
+			return;
+		}
+		switch_to_blog( (int) $site->blog_id );
+		self::reset_rules();
+		restore_current_blog();
+	}
+
+	/**
+	 * Make the current site rebuild its rewrite rules on its next load.
+	 */
+	private static function reset_rules(): void {
+		delete_option( 'rewrite_rules' );
+	}
+
+	/**
+	 * Remove the expiry event on the current site.
+	 */
+	private static function clear_events(): void {
+		wp_unschedule_hook( self::EXPIRE_HOOK );
+	}
+
+	/**
+	 * Run a callback on every site, in blog_id order.
+	 *
+	 * @param callable $callback Called with the site switched in.
+	 */
+	private static function each_site( callable $callback ): void {
+		$ids = get_sites(
+			array(
+				'fields'  => 'ids',
+				'number'  => 0,
+				'orderby' => 'id',
+				'order'   => 'ASC',
+			)
+		);
+		foreach ( $ids as $id ) {
+			switch_to_blog( (int) $id );
+			$callback();
+			restore_current_blog();
+		}
+	}
+}

@@ -29,6 +29,7 @@ final class Plugin {
 		self::$booted = true;
 
 		( new PostType() )->hook();
+		( new Lifecycle() )->hook();
 
 		/**
 		 * Fires once the plugin has booted.
