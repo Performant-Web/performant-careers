@@ -10,7 +10,7 @@ namespace Performant\Careers;
 use WP_Site;
 
 /**
- * Flushes rewrite rules on activation and clears scheduled events on deactivation. Touches no job data.
+ * Flushes rewrite rules and re-schedules expiry events on activation; clears events on deactivation. Touches no job data.
  */
 final class Lifecycle {
 
@@ -30,12 +30,13 @@ final class Lifecycle {
 	 */
 	public static function activate( bool $network_wide = false ): void {
 		if ( $network_wide && is_multisite() ) {
-			self::each_site( array( self::class, 'reset_rules' ) );
+			self::each_site( array( self::class, 'activate_site' ) );
 			return;
 		}
 		// The type registers on init, which has already run in this request without our rules.
 		( new PostType() )->register();
 		flush_rewrite_rules( false );
+		Expiry::schedule_all();
 	}
 
 	/**
@@ -63,6 +64,14 @@ final class Lifecycle {
 		switch_to_blog( (int) $site->blog_id );
 		self::reset_rules();
 		restore_current_blog();
+	}
+
+	/**
+	 * Network activation, per site: fresh rules on the next load, and the events deactivation removed.
+	 */
+	private static function activate_site(): void {
+		self::reset_rules();
+		Expiry::schedule_all();
 	}
 
 	/**

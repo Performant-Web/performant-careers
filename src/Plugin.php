@@ -30,6 +30,7 @@ final class Plugin {
 
 		( new PostType() )->hook();
 		( new Lifecycle() )->hook();
+		( new Expiry() )->hook();
 
 		/**
 		 * Fires once the plugin has booted.

@@ -17,4 +17,5 @@ Performant Careers is in development and not yet released.
 
 = 0.1.0 =
 * Activation flushes rewrite rules (every site on a network activation); deactivation clears scheduled events and keeps all data.
+* A job with a closing date stays open through that day (site time zone) and closes at the next midnight. One scheduled event per job clears the page cache at the close; no job data changes.
 * In development.
