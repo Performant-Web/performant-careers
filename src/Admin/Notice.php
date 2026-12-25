@@ -31,20 +31,30 @@ final class Notice {
 	}
 
 	/**
-	 * The text for each missing field, in the order given. Location has its own wording because
-	 * the fix is either an address or the remote flag.
+	 * The text for each missing field, in the order given.
 	 *
 	 * @param string[] $missing Field names from Builder::missing().
 	 * @return string[]
 	 */
 	public static function messages( array $missing ): array {
-		$messages = array();
-		foreach ( $missing as $field ) {
-			$messages[] = 'location' === $field
-				? __( 'Job data not printed: add a location or mark remote', 'performant-careers' )
-				/* translators: %s: the name of a missing job field, such as organisation. */
-				: sprintf( __( 'Job data not printed: add %s', 'performant-careers' ), $field );
-		}
-		return $messages;
+		return array_map( array( self::class, 'message_for' ), $missing );
+	}
+
+	/**
+	 * One whole sentence per field. Each is a literal string so translators see it complete;
+	 * a sentence with the key spliced in would not translate and could leak a raw key.
+	 *
+	 * @param string $field A key from Builder::missing().
+	 */
+	private static function message_for( string $field ): string {
+		return match ( $field ) {
+			'title'        => __( 'Job data not printed: add a title', 'performant-careers' ),
+			'description'  => __( 'Job data not printed: add a description', 'performant-careers' ),
+			'organisation' => __( 'Job data not printed: add the organisation', 'performant-careers' ),
+			// Either an address or the remote flag fixes it, so the sentence names both.
+			'location'     => __( 'Job data not printed: add a location or mark remote', 'performant-careers' ),
+			'country'      => __( 'Job data not printed: add the country (two letters, such as GB)', 'performant-careers' ),
+			default        => __( 'Job data not printed: a required field is empty', 'performant-careers' ),
+		};
 	}
 }

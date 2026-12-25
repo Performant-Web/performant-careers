@@ -36,6 +36,35 @@ class NoticeTest extends WP_UnitTestCase {
 		return (string) ob_get_clean();
 	}
 
+	public function test_each_missing_key_has_its_own_sentence(): void {
+		$expected = array(
+			'title'        => 'Job data not printed: add a title',
+			'description'  => 'Job data not printed: add a description',
+			'organisation' => 'Job data not printed: add the organisation',
+			'location'     => 'Job data not printed: add a location or mark remote',
+			'country'      => 'Job data not printed: add the country (two letters, such as GB)',
+		);
+		foreach ( $expected as $key => $sentence ) {
+			$this->assertSame( array( $sentence ), Notice::messages( array( $key ) ), $key );
+		}
+	}
+
+	public function test_unknown_key_falls_back_to_a_generic_sentence(): void {
+		$this->assertSame(
+			array( 'Job data not printed: a required field is empty' ),
+			Notice::messages( array( 'salary' ) )
+		);
+	}
+
+	public function test_no_message_contains_a_raw_key(): void {
+		foreach ( Notice::messages( array( 'title', 'description', 'organisation', 'location', 'country' ) ) as $message ) {
+			$this->assertStringNotContainsString( 'add organisation', $message );
+			$this->assertStringNotContainsString( 'add country', $message );
+			$this->assertStringNotContainsString( 'add title', $message );
+			$this->assertStringNotContainsString( 'add description', $message );
+		}
+	}
+
 	public function test_missing_location_says_so_in_the_editor(): void {
 		$job  = $this->job( array( Fields::LOCATION => null ) );
 		$html = $this->notice_for( $job );
@@ -64,7 +93,7 @@ class NoticeTest extends WP_UnitTestCase {
 
 	public function test_missing_organisation_renders_its_line(): void {
 		$html = $this->notice_for( $this->job( array( Fields::ORGANISATION => null ) ) );
-		$this->assertStringContainsString( 'Job data not printed: add organisation', $html );
+		$this->assertStringContainsString( 'Job data not printed: add the organisation', $html );
 		$this->assertStringNotContainsString( 'a location or mark remote', $html );
 	}
 
@@ -75,7 +104,7 @@ class NoticeTest extends WP_UnitTestCase {
 				array( 'post_status' => 'draft' )
 			)
 		);
-		$this->assertStringContainsString( 'Job data not printed: add country', $html );
+		$this->assertStringContainsString( 'Job data not printed: add the country (two letters, such as GB)', $html );
 	}
 
 	public function test_auto_draft_shows_nothing(): void {
