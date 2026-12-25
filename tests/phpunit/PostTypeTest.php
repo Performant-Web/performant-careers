@@ -110,4 +110,12 @@ class PostTypeTest extends WP_UnitTestCase {
 		$this->assertSame( '', get_post_meta( $id, 'perfcareers_apply', true ) );
 		$this->assertFalse( metadata_exists( 'post', $id, 'perfcareers_apply' ) );
 	}
+
+	public function test_keep_data_setting_is_registered_off_by_default(): void {
+		( new PostType() )->register_settings();
+		$settings = get_registered_settings();
+		$this->assertArrayHasKey( 'perfcareers_keep_data', $settings );
+		$this->assertFalse( $settings['perfcareers_keep_data']['default'] );
+		$this->assertFalse( get_option( 'perfcareers_keep_data', false ) );
+	}
 }

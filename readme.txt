@@ -24,6 +24,10 @@ Performant Careers prints one JobPosting block on an open job page. Two filters 
 * `perfcareers_owns_jobposting` (default `true`): return `false` on a job to print no block there and leave JobPosting to the other plugin.
 * `perfcareers_jobposting` (`$data`, `$post`): change the JobPosting array before it is printed. Return an array; anything else prints nothing.
 
+= What happens when I delete the plugin? =
+
+Deleting the plugin removes every job (published, draft and in the Bin) with its fields, the scheduled events and the plugin's setting. To keep your jobs, tick "Keep jobs when the plugin is deleted" under Jobs > Settings first; only the scheduled events are removed then. On a network, each site follows its own setting.
+
 == Privacy ==
 
 Performant Careers stores no applicant data and sends nothing off your site. When a job's apply link is a `mailto:` address, that address is shown as text on the job page.
@@ -31,6 +35,7 @@ Performant Careers stores no applicant data and sends nothing off your site. Whe
 == Changelog ==
 
 = 0.1.0 =
+* Deleting the plugin removes jobs, their fields, events and the setting, unless "Keep jobs when the plugin is deleted" is ticked under Jobs > Settings.
 * Activation flushes rewrite rules (every site on a network activation); deactivation clears scheduled events and keeps all data.
 * A job with a closing date stays open through that day (site time zone) and closes at the next midnight. One scheduled event per job clears the page cache at the close; no job data changes.
 * Job pages show the organisation, location, employment type, salary and closing date, then an Apply link (with the address as text for an email link). After the closing date the page still loads and says "This position is closed", with no Apply link. A theme's own single job template is used instead when it has one.
