@@ -53,7 +53,15 @@ class JobDataTest extends WP_UnitTestCase {
 			'description'  => array( 'description', array(), array( 'post_content' => '' ) ),
 			'organisation' => array( 'organisation', array( Fields::ORGANISATION => null ), array() ),
 			'location'     => array( 'location', array( Fields::LOCATION => null ), array() ),
-			'country'      => array( 'country', array( Fields::COUNTRY => null ), array() ),
+			'country'      => array(
+				'country',
+				array(
+					Fields::REMOTE   => '1',
+					Fields::LOCATION => null,
+					Fields::COUNTRY  => null,
+				),
+				array(),
+			),
 		);
 	}
 
@@ -85,6 +93,30 @@ class JobDataTest extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'jobLocation', $data );
 	}
 
+	public function test_on_site_job_without_country_is_complete_and_has_no_country_key(): void {
+		$job  = $this->job( array( Fields::COUNTRY => null ) );
+		$data = Builder::build( $job );
+		$this->assertSame( array(), Builder::missing( $job ) );
+		$this->assertArrayNotHasKey( 'addressCountry', $data['jobLocation']['address'] );
+	}
+
+	public function test_one_salary_amount_has_value_only_and_no_direct_apply_or_identifier(): void {
+		$data = Builder::build(
+			$this->job(
+				array(
+					Fields::SALARY_MIN      => '30000',
+					Fields::SALARY_CURRENCY => 'GBP',
+					Fields::SALARY_UNIT     => 'YEAR',
+				)
+			)
+		);
+		$this->assertSame( 30000.0, $data['baseSalary']['value']['value'] );
+		$this->assertArrayNotHasKey( 'minValue', $data['baseSalary']['value'] );
+		$this->assertArrayNotHasKey( 'maxValue', $data['baseSalary']['value'] );
+		$this->assertArrayNotHasKey( 'directApply', $data );
+		$this->assertArrayNotHasKey( 'identifier', $data );
+	}
+
 	public function test_salary_range_uses_its_unit(): void {
 		$data = Builder::build(
 			$this->job(
@@ -99,6 +131,8 @@ class JobDataTest extends WP_UnitTestCase {
 		$this->assertSame( 'HOUR', $data['baseSalary']['value']['unitText'] );
 		$this->assertSame( 'GBP', $data['baseSalary']['currency'] );
 		$this->assertSame( 18.5, $data['baseSalary']['value']['maxValue'] );
+		$this->assertSame( 15.0, $data['baseSalary']['value']['minValue'] );
+		$this->assertArrayNotHasKey( 'value', $data['baseSalary']['value'] );
 	}
 
 	public function test_no_salary_and_no_end_date_print_neither(): void {

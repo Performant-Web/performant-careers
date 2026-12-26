@@ -58,7 +58,7 @@ final class Builder {
 	}
 
 	/**
-	 * Keys of the required fields that are empty: title, description, organisation, location, country.
+	 * Keys of the required fields that are empty: title, description, organisation, location, and country for a remote job.
 	 *
 	 * @param WP_Post $post The job.
 	 * @return string[]
@@ -77,7 +77,8 @@ final class Builder {
 		if ( '' === self::meta( $post, Fields::REMOTE ) && '' === self::meta( $post, Fields::LOCATION ) ) {
 			$missing[] = 'location';
 		}
-		if ( '' === self::meta( $post, Fields::COUNTRY ) ) {
+		// Google asks for a country only where it names who may apply: a remote job.
+		if ( '' !== self::meta( $post, Fields::REMOTE ) && '' === self::meta( $post, Fields::COUNTRY ) ) {
 			$missing[] = 'country';
 		}
 		return $missing;
@@ -108,7 +109,9 @@ final class Builder {
 		if ( '' !== $region ) {
 			$address['addressRegion'] = $region;
 		}
-		$address['addressCountry'] = $country;
+		if ( '' !== $country ) {
+			$address['addressCountry'] = $country;
+		}
 		return array(
 			'jobLocation' => array(
 				'@type'   => 'Place',

@@ -100,7 +100,11 @@ class NoticeTest extends WP_UnitTestCase {
 	public function test_draft_job_shows_the_message_too(): void {
 		$html = $this->notice_for(
 			$this->job(
-				array( Fields::COUNTRY => null ),
+				array(
+					Fields::REMOTE   => '1',
+					Fields::LOCATION => null,
+					Fields::COUNTRY  => null,
+				),
 				array( 'post_status' => 'draft' )
 			)
 		);
@@ -125,6 +129,8 @@ class NoticeTest extends WP_UnitTestCase {
 			$this->job(
 				array(
 					Fields::ORGANISATION => null,
+					Fields::REMOTE       => '1',
+					Fields::LOCATION     => null,
 					Fields::COUNTRY      => null,
 				)
 			)
