@@ -112,7 +112,7 @@ class JobDataPrinterTest extends WP_UnitTestCase {
 	}
 
 	public function test_missing_required_field_prints_nothing(): void {
-		$job = $this->job( array( Fields::COUNTRY => null ) );
+		$job = $this->job( array( Fields::ORGANISATION => null ) );
 		$this->assertSame( '', Printer::block( $job, time() ) );
 	}
 
