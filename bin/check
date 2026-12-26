@@ -303,23 +303,38 @@ check_budget() {
 	fi
 	# WP-Cron's spawn (a due event, the doing_cron lock) is core's work, not the
 	# plugin's, so it is held off in both states. Action Scheduler (a dev-stack
-	# plugin) deletes its migration flag on any plugin's deactivation, which adds
-	# 8 queries to every later load until its migration action runs again (#229).
-	# So our plugin is deactivated with Action Scheduler not loaded, and both
-	# states see the same flag. Kept out of the script below.
+	# plugin) deletes its migration flag on any plugin's deactivation, and the next
+	# load may then schedule that migration: about 8 queries, on whichever side is
+	# measured, so the same code passed or failed at random (document-library#129,
+	# port of #208). So before each side's warm-up, and again after the
+	# deactivation, the flag is set to complete and due events run. The EXIT trap
+	# puts the flag back as it was (or removes it if it was unset).
 	# shellcheck disable=SC2016 # expands inside the stack
 	step budget budget.log "$WP_FN
 "'set -e
 		w() { wp_in_stack "$@"; }
 		net=""; [ "$(w eval "echo is_multisite() ? 1 : 0;")" = 1 ] && net=--network
-		queries() { w profile stage --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"' --fields=stage,query_count --format=csv | awk -F, "NR > 1 { s += \$2 } END { print s + 0 }"; }
-		lower() { a=$(queries); b=$(queries); [ "$a" -le "$b" ] && echo "$a" || echo "$b"; }
-		trap "w plugin activate performant-careers $net --quiet" EXIT
-		queries >/dev/null
-		on=$(lower)
+		flag=action_scheduler_migration_status
+		had=0; if w option get "$flag" >/dev/null 2>&1; then had=1; prev="$(w option get "$flag")"; fi
+		restore() {
+			if [ "$had" = 1 ]; then w option update "$flag" "$prev" >/dev/null; else w option delete "$flag" >/dev/null; fi
+			w plugin activate performant-careers $net --quiet
+		}
+		settle() { w option update "$flag" complete >/dev/null; w cron event run --due-now >/dev/null; }
+		# Each measured load prints its stage rows to stdout (budget.log) and sets q
+		# to its sum. No command substitution around it, so the rows are not captured.
+		measure() { T=/tmp/perfcheck-stage.csv; w profile stage --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"' --fields=stage,query_count --format=csv | tee "$T"; q=$(awk -F, "NR > 1 { s += \$2 } END { print s + 0 }" "$T"); }
+		lower() { measure; a=$q; measure; b=$q; if [ "$a" -le "$b" ]; then q=$a; else q=$b; fi; }
+		trap restore EXIT
+		settle
+		measure >/dev/null
+		lower; on=$q
+		w profile hook --all --spotlight || true
+		settle
 		w plugin deactivate performant-careers $net --skip-plugins=action-scheduler --quiet
-		queries >/dev/null
-		off=$(lower)
+		measure >/dev/null
+		lower; off=$q
+		w profile hook --all --spotlight || true
 		echo "front-end queries: active $on, inactive $off"
 		[ "$on" -le "$off" ]'
 	line="$(grep -m1 '^front-end queries:' "$LOGS/budget.log" || tail -n1 "$LOGS/budget.log")"
