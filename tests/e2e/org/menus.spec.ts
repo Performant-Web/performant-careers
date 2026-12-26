@@ -8,7 +8,14 @@ const PLUGIN = 'performant-careers/performant-careers';
 
 type Entry = { key: string; label: string };
 
-const OURS: Entry[] = [];
+// SPEC §9 "Admin UI": the type's own menu (added by PostType, #17) and the Keep data setting under it (#26).
+const JOBS = 'edit.php?post_type=perfcareers_job';
+const OURS: Entry[] = [
+	{ key: JOBS, label: 'Jobs' },
+	{ key: `${ JOBS } → ${ JOBS }`, label: 'All Jobs' },
+	{ key: `${ JOBS } → post-new.php?post_type=perfcareers_job`, label: 'Add New Job' },
+	{ key: `${ JOBS } → ${ JOBS }&page=perfcareers-settings`, label: 'Settings' },
+];
 
 async function menuSnapshot( page: Page ): Promise< Entry[] > {
 	await page.goto( '/wp-admin/index.php' );

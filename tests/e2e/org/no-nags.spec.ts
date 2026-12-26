@@ -16,6 +16,10 @@ async function oursOnScreen( page: Page ): Promise< string[] > {
 		const found: string[] = [];
 		const describe = ( el: Element ) => `<${ el.tagName.toLowerCase() } id="${ el.id }" class="${ el.getAttribute( 'class' ) ?? '' }">`;
 		for ( const el of Array.from( document.querySelectorAll( '[data-perfcareers-notice], [id*="perfcareers"], [class*="perfcareers"]' ) ) ) {
+			// The Jobs menu is the one entry SPEC §9 declares; menus.spec.ts checks its entries.
+			if ( el.closest( '#adminmenu' ) ) {
+				continue;
+			}
 			found.push( `element of ours: ${ describe( el ) }` );
 		}
 		// WordPress's own update notice in our Plugins row isn't ours.
