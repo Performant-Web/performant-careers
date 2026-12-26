@@ -108,7 +108,8 @@ Chosen from the competitors' names and the seed searches in the research (volume
    - [ ] Given a `mailto:` apply link, then the button opens the address, and the address is shown as text.
    - [ ] Given a block theme and a theme file `single-perfcareers_job.php`, then the theme's file is used.
 4. **F4 Job data:** a single open job prints one `application/ld+json` block.
-   - **Properties (not yet checked against Google):** on 2026-12-25 the developer could not open Google's guide (network blocked; §15, 1 stays open). `JobData\Builder` follows the issue's mapping. Required here: title, description, datePosted, hiringOrganization name, and a locality or the remote flag, plus a country. Added when set: employmentType, validThrough (only with an end date), baseSalary (amount, currency and unit all set), url. Remote: `jobLocationType` TELECOMMUTE and `applicantLocationRequirements`. Description keeps p, br, ul, ol, li, strong, em, h2-h4. Re-read the guide and correct this list before release.
+   - **Properties (Google's guide, read by the lead on 2026-12-25 for issue #21; page last updated 2026-09-08):** source https://developers.google.com/search/docs/appearance/structured-data/job-posting. Google's **required** properties: `datePosted`, `description`, `hiringOrganization`, `jobLocation`, `title`. **Recommended:** `applicantLocationRequirements`, `baseSalary`, `directApply`, `employmentType`, `identifier`, `jobLocationType`, `validThrough`. **Remote:** `jobLocationType` is `TELECOMMUTE` only for a fully remote job, and then `applicantLocationRequirements` names at least one eligible country (`jobLocation` is not required). **Salary:** the employer's actual base salary; `unitText` is one of HOUR, DAY, WEEK, MONTH, YEAR; a range uses `minValue` and `maxValue`. **validThrough:** ISO 8601, only when the posting has an end date. **Expired jobs:** markup must carry a past `validThrough`, or be removed; we remove it (no 404, see §7).
+   - **Where `JobData\Builder` differs from Google (to be filed as a `ready` Builder issue, not changed here):** the Builder requires a country for every job (`missing()` flags `country`), where Google requires one only for a remote job; the Builder does not emit `directApply` or `identifier`; `applicantLocationRequirements` is emitted only for remote jobs. The Builder's salary output (a range, a unit, currency) appears to match Google's rules; the tests have not yet been checked against the guide. Description keeps p, br, ul, ol, li, strong, em, h2-h4.
    - [ ] Given a job with all required fields, then the block has `@type` `JobPosting` with title, description, datePosted, hiringOrganization and a location or remote marker, and the required-fields test passes.
    - [ ] Given a job with a field missing, then no block is printed.
    - [ ] Given a description containing `</script>`, then the block is still valid JSON and does not end early (`JSON_HEX_TAG`).
@@ -194,12 +195,12 @@ Edge cases: end date today at midnight in another time zone; a job in draft or p
 
 ## 15. Open questions
 
-1. Read Google's current job posting guidelines and the three competitor pages, and fix the required and recommended field lists, the remote-job and salary rules, and the feature table in §4 before building F4. *The developer, first F4 issue.*
-2. Does Google want `validThrough` as a date or date-time for a job with no end date? We print none when there is no end date. *The developer.*
+1. ~~Read Google's current job posting guidelines~~ **Google's guide is read (2026-12-25), and §8 F4 now carries its required and recommended lists and the remote and salary rules.** Still open: the three competitor pages and the feature table in §4, to be read before the WordPress.org submission. *The developer.*
+2. Does Google want `validThrough` as a date or date-time for a job with no end date? We print none when there is no end date. The guide's read does not settle the date-or-date-time question; it is still open. *The developer.*
 3. Is the filter name enough for Schema Markup to skip JobPosting, or does it need a call from its side? *The developer, with the Schema Markup spec's owner.*
 
 ## 16. Sources
 
 - Factory `research/performant-careers.md`: installs, ratings, review titles, the Google field list (2026-12-25).
-- Google, Job posting structured data: https://developers.google.com/search/docs/appearance/structured-data/job-posting (not opened from this session on 2026-12-25; see §15, 1).
+- Google, Job posting structured data: https://developers.google.com/search/docs/appearance/structured-data/job-posting (read by the lead on 2026-12-25, recorded on issue #21; this session could not open it; see §15, 1).
 - WP Job Manager reviews: https://wordpress.org/support/plugin/wp-job-manager/reviews/?filter=1
