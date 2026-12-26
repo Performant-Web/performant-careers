@@ -59,6 +59,9 @@ Figures from the factory research of 2026-12-25 (WordPress.org API). Feature row
 | Categories and job types | later | §7 |
 | Visitor job submission (board) | not doing | §7 |
 | Application form with stored applicants | not doing in this plugin | §6 |
+| Filter the list by employment type (**v0.2**) | v0.2 | F7 |
+| Job list shortcode for page builders and classic editor (**v0.2**) | v0.2 | F8 |
+| Categories as a taxonomy (**v0.2**, held) | held for Mike's decision, not in v0.2 yet | §17 |
 
 ## 5. Search keywords
 
@@ -92,6 +95,16 @@ Chosen from the competitors' names and the seed searches in the research (volume
 
 **Not doing (v1), and why:** job categories and filters, search, visitor submissions, application forms, feeds, multiple locations per job, email reminders, translations of job fields: each adds weight the small first version doesn't need. The list is by date, newest first, with no JavaScript.
 
+**v0.2 scope (written 2026-12-26 from the rows marked "later" in §4 and §11):**
+
+| Capability | In v0.2 |
+| --- | --- |
+| **v0.2** Employment-type filter on the list: a block setting and a shortcode attribute, fixed by the page author, no visitor controls and no JavaScript. Uses the employment type already stored on each job: no new data | yes |
+| **v0.2** Shortcode `[perfcareers_jobs]`, same output as the block | yes |
+| **v0.2** Categories as a taxonomy | no, held (§17): new stored terms change uninstall |
+
+Everything under "Not doing (v1)" above stays not doing in v0.2. Visitor-facing filters and search need JavaScript or extra queries and are not a "later" item.
+
 ## 8. User flows and acceptance criteria
 
 1. **F1 Add a job:** Jobs → Add New → fill the fields → publish.
@@ -122,10 +135,27 @@ Chosen from the competitors' names and the seed searches in the research (volume
 6. **F6 One owner of job data:**
    - [ ] Given another plugin that prints JobPosting for our post type, when the filter `perfcareers_owns_jobposting` returns true (the default), then Schema Markup and other plugins can read it and skip; and given the filter returns false, then we print nothing.
    - [ ] Given Performant Schema Markup is active, then the page has exactly one JobPosting.
+7. **F7 Filter the list by employment type (v0.2):** in the "Job list" block's sidebar, or `type="..."` on the shortcode (F8), the page author picks one employment type.
+   - **Rules:** the filter is set by the author, never by the visitor; no URL parameter is read. It compares with the employment type saved by F1 (the same stored value). Everything else about the list is as F2, including the markup, the order and "No listing limit".
+   - **Empty:** no jobs of that type are open: the block shows its empty text (F2). **Error:** a type that no job has (or a misspelt one) behaves as empty and never fails the page; in the editor the block shows "No job has this type." **Permission:** only a user who can edit the page can set it; the visitor sees only the result.
+   - [ ] Given two open jobs of one type, one open job of another and one expired of the first type, when the block is set to the first type, then exactly the two open jobs of that type are listed, newest first.
+   - [ ] Given a type no open job has, then the empty text shows and the page returns 200.
+   - [ ] Given no type is set, then the list is as F2 and every open job is listed.
+   - [ ] Given a URL such as `?type=other`, then the list does not change.
+   - [ ] Given the filtered list, when the page loads, then no script or style of ours is added beyond F2.
+8. **F8 Shortcode `[perfcareers_jobs]` (v0.2):** the same list in the classic editor, a shortcode block or a page builder.
+   - **Rules:** attributes `type` (as F7) and `empty` (the empty text). It prints exactly what the block prints (one renderer, no second copy of the markup) and nothing outside the shortcode.
+   - **Empty:** as F2. **Error:** an unknown attribute is ignored. **Permission:** the shortcode runs for the content's author as stored; it reads only published, open, unprotected jobs, so it exposes nothing the block does not.
+   - [ ] Given `[perfcareers_jobs]` in a page, then the output equals the block's output for the same jobs.
+   - [ ] Given `[perfcareers_jobs type="..."]`, then it lists as F7.
+   - [ ] Given `[perfcareers_jobs empty="Nothing now."]` with no open jobs, then "Nothing now." shows in `<p class="perfcareers-list__empty">`, escaped.
+   - [ ] Given a page with no shortcode, then nothing of ours loads (§6, 6).
+   - [ ] Given a password-protected, draft or expired job, then the shortcode does not list it.
 
 ## 9. Design
 
 - **Components** (9): `Lifecycle` (activation, uninstall, multisite), `PostType` (type and fields), `Fields` (sanitising and validating), `Expiry` (open or closed, the scheduled event), `ListBlock`, `Templates` (single page and the theme override), `JobData\Builder` (the array), `JobData\Printer` (the block and the filter), `Admin\Notice` (editor message on missing fields).
+- **Added in v0.2:** `ListShortcode` (registers `[perfcareers_jobs]` and hands its attributes to `ListBlock`'s renderer; no markup of its own). `ListBlock` gains the employment-type attribute (F7). Component count after v0.2: 10. No new stored data, so the table below and uninstall (§14) are unchanged.
 
 | Setting / stored data | Where stored | Default | Removed on uninstall? |
 | --- | --- | --- | --- |
@@ -147,6 +177,8 @@ Chosen from the competitors' names and the seed searches in the research (volume
 | `Expiry` | F5 | editor, visitor |
 | `Admin\Notice` | F1 | editor |
 | `Lifecycle` | §14 | administrator |
+| `ListBlock` (**v0.2**: type filter) | F7 | editor, visitor |
+| `ListShortcode` (**v0.2**) | F8 | editor, visitor |
 
 ## 10. Performance budget
 
@@ -157,6 +189,8 @@ Chosen from the competitors' names and the seed searches in the research (volume
 | Single job page | ≤ 1 query of ours beyond the post, ≤ 4 KB of job data | test on the page |
 | Admin | no extra queries off our own screens | test |
 | Background work | one single event per job with an end date; no recurring job | test |
+| **v0.2** Careers page with a filtered block or the shortcode (50 open jobs) | same as the block above: ≤ 2 queries of ours, no script, no style; the filter is part of the one jobs query | query-count test |
+| **v0.2** Page with no shortcode and no block | +0 queries, 0 bytes of our code (registering the shortcode loads nothing on the page) | QUALITY.md §5 PR gate |
 
 ## 11. Compatibility
 
@@ -165,6 +199,7 @@ Chosen from the competitors' names and the seed searches in the research (volume
 - Multisite: per-site; activation on a network is allowed, data per site, uninstall loops sites.
 - Block and classic editor: fields are post meta in a panel that works in both; the list is a block only.
 - WooCommerce: not used.
+- **v0.2:** the shortcode is how the list works in the classic editor and in page builders that have no block (§11 above said "shortcode later"). It prints no JavaScript.
 
 ## 12. Tests that prove it
 
@@ -179,6 +214,12 @@ Chosen from the competitors' names and the seed searches in the research (volume
 | F3 | e2e: theme override | theme file used |
 | F6 | PHPUnit: filter true and false; e2e with Schema Markup | exactly one or zero blocks |
 | §14 | uninstall leftover scan | nothing left |
+| F7 (v0.2) | PHPUnit `ListFilterTest`: two types, expired, none set, unknown type, `?type=` ignored | only open jobs of the set type, newest first |
+| F7 (v0.2) | e2e: filtered block, empty state | as the criteria; status 200; no script |
+| F8 (v0.2) | PHPUnit `ListShortcodeTest`: output equals the block's; `type`, `empty` (escaped), unknown attribute | same markup; escaped |
+| F8 (v0.2) | PHPUnit: draft, private, password-protected, expired jobs | none listed |
+| F7, F8 (v0.2) | query-count test: 50 jobs, filtered, and the shortcode | ≤ 2 queries of ours |
+| §6, 6 (v0.2) | e2e: page without the shortcode or block | no script or style of ours |
 
 Edge cases: end date today at midnight in another time zone; a job in draft or private (no markup, not listed); a password-protected job (no markup); the apply link with spaces; a very long description; multisite.
 
@@ -198,9 +239,17 @@ Edge cases: end date today at midnight in another time zone; a job in draft or p
 1. ~~Read Google's current job posting guidelines~~ **Google's guide is read (2026-12-25), and §8 F4 now carries its required and recommended lists and the remote and salary rules.** Still open: the three competitor pages and the feature table in §4, to be read before the WordPress.org submission. *The developer.*
 2. ~~Does Google want `validThrough` as a date or date-time for a job with no end date?~~ **`validThrough` is printed only when the job has an end date, as ISO 8601; a job with no end date prints none** (the lead's Decision on #21).
 3. Is the filter name enough for Schema Markup to skip JobPosting, or does it need a call from its side? *The developer, with the Schema Markup spec's owner.*
+4. **v0.2:** Which employment-type values does F1 store, and does F7's block setting offer a fixed list or the types the open jobs have? Not stated above; the developer reads `Fields` and decides, and records it here. *The developer.*
+5. **v0.2:** Should the shortcode's `type` accept several types? Not in v0.2 (one type); ask the first users. *The lead.*
 
 ## 16. Sources
 
 - Factory `research/performant-careers.md`: installs, ratings, review titles, the Google field list (2026-12-25).
 - Google, Job posting structured data: https://developers.google.com/search/docs/appearance/structured-data/job-posting (read by the lead on 2026-12-25, recorded on issue #21; this session could not open it; see §15, 1).
 - WP Job Manager reviews: https://wordpress.org/support/plugin/wp-job-manager/reviews/?filter=1
+
+## 17. v0.2: held for Mike's decision (not features yet)
+
+Written 2026-12-26 (issue #38). Each is a "later" item that the rules for v0.2 keep out until Mike decides. Nothing here is built.
+
+- **Categories as a taxonomy** (§4 "Categories and job types", later): stored terms are new data and uninstall must delete them (§14 changes). Recommendation: yes after v0.2 ships, one taxonomy `perfcareers_category`, with uninstall removing its terms in the same PR.
