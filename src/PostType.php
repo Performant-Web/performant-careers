@@ -47,15 +47,17 @@ final class PostType {
 		register_post_type(
 			self::TYPE,
 			array(
-				'labels'          => $this->labels(),
-				'public'          => true,
-				'show_in_rest'    => true,
-				'has_archive'     => false,
-				'rewrite'         => array( 'slug' => 'jobs' ),
-				'supports'        => array( 'title', 'editor', 'revisions' ),
-				'menu_icon'       => 'dashicons-businessperson',
-				'capability_type' => $base,
-				'map_meta_cap'    => true,
+				'labels'            => $this->labels(),
+				'public'            => true,
+				'show_in_rest'      => true,
+				'has_archive'       => false,
+				// SPEC §9 declares the type's own menu only; no "New → Job" node in the admin bar (QUALITY §3, no-nags).
+				'show_in_admin_bar' => false,
+				'rewrite'           => array( 'slug' => 'jobs' ),
+				'supports'          => array( 'title', 'editor', 'revisions' ),
+				'menu_icon'         => 'dashicons-businessperson',
+				'capability_type'   => $base,
+				'map_meta_cap'      => true,
 			)
 		);
 
