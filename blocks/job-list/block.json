@@ -12,6 +12,10 @@
 		"emptyText": {
 			"type": "string",
 			"default": "No open positions."
+		},
+		"employmentType": {
+			"type": "string",
+			"default": ""
 		}
 	},
 	"supports": {

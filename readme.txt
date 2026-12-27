@@ -36,6 +36,9 @@ Performant Careers stores no applicant data and sends nothing off your site. Whe
 
 == Changelog ==
 
+= Unreleased =
+* The "Job list" block can show one employment type only: pick it under "Employment type" in the block's settings ("All types" is the default). Jobs of other types, and closed jobs, are not listed; with none of that type open, the block shows its empty text. Visitors can't change it, and still no script or stylesheet of ours loads.
+
 = 0.1.0 =
 * Deleting the plugin removes jobs, their fields, events and the setting, unless "Keep jobs when the plugin is deleted" is ticked under Jobs > Settings.
 * Activation flushes rewrite rules (every site on a network activation); deactivation clears scheduled events and keeps all data.
