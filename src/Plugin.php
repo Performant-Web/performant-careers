@@ -33,6 +33,7 @@ final class Plugin {
 		( new Expiry() )->hook();
 		( new Templates() )->hook();
 		( new ListBlock() )->hook();
+		( new ListShortcode() )->hook();
 		( new JobData\Printer() )->hook();
 
 		/**
