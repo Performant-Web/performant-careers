@@ -54,8 +54,10 @@ final class ListBlock {
 	 * @return string Escaped HTML.
 	 */
 	public static function render_list( array $attributes, int $now ): string {
+		$type  = self::employment_type( $attributes );
+		$jobs  = null === $type ? array() : self::open_jobs( $type, $now );
 		$items = '';
-		foreach ( self::open_jobs( $now ) as $post ) {
+		foreach ( $jobs as $post ) {
 			$items .= self::item( $post );
 		}
 		if ( '' === $items ) {
@@ -65,27 +67,52 @@ final class ListBlock {
 	}
 
 	/**
-	 * Published jobs, newest first, with no listing limit (SPEC P3); closed ones dropped on the primed meta.
-	 * One query for the posts and one for their meta (SPEC §10).
+	 * The author's employment type (F7): '' for every type, one of Fields::EMPLOYMENT_TYPES, or null for a value
+	 * no job can have. Trimmed and upper-cased, so a hand-typed "full_time" matches. Never read from the URL.
 	 *
-	 * @param int $now Unix time.
+	 * @param array<string,mixed> $attributes Block attributes.
+	 */
+	public static function employment_type( array $attributes ): ?string {
+		$raw = $attributes['employmentType'] ?? '';
+		if ( ! is_string( $raw ) ) {
+			return null;
+		}
+		$type = strtoupper( trim( $raw ) );
+		return '' === $type || in_array( $type, Fields::EMPLOYMENT_TYPES, true ) ? $type : null;
+	}
+
+	/**
+	 * Published jobs, newest first, with no listing limit (SPEC P3); closed ones dropped on the primed meta.
+	 * One query for the posts and one for their meta (SPEC §10), filtered by type in that same query.
+	 *
+	 * @param string $type One of Fields::EMPLOYMENT_TYPES, or '' for every type.
+	 * @param int    $now  Unix time.
 	 * @return WP_Post[]
 	 */
-	private static function open_jobs( int $now ): array {
-		$query = new WP_Query(
-			array(
-				'post_type'              => PostType::TYPE,
-				'post_status'            => 'publish',
-				'has_password'           => false,
-				'orderby'                => 'date',
-				'order'                  => 'DESC',
-				'posts_per_page'         => -1, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- No listing limit (SPEC P3).
-				'no_found_rows'          => true,
-				'ignore_sticky_posts'    => true,
-				'update_post_meta_cache' => true,
-				'update_post_term_cache' => false,
-			)
+	private static function open_jobs( string $type, int $now ): array {
+		$args = array(
+			'post_type'              => PostType::TYPE,
+			'post_status'            => 'publish',
+			'has_password'           => false,
+			'orderby'                => 'date',
+			'order'                  => 'DESC',
+			'posts_per_page'         => -1, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- No listing limit (SPEC P3).
+			'no_found_rows'          => true,
+			'ignore_sticky_posts'    => true,
+			'update_post_meta_cache' => true,
+			'update_post_term_cache' => false,
 		);
+		if ( '' !== $type ) {
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- One indexed key, in the one jobs query (SPEC §10).
+			$args['meta_query'] = array(
+				array(
+					'key'     => Fields::EMPLOYMENT_TYPE,
+					'value'   => $type,
+					'compare' => '=',
+				),
+			);
+		}
+		$query = new WP_Query( $args );
 		$posts = array_filter( (array) $query->posts, static fn( $post ): bool => $post instanceof WP_Post );
 		return array_values( array_filter( $posts, static fn( WP_Post $post ): bool => Expiry::is_open( $post, $now ) ) );
 	}
