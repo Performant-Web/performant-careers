@@ -26,6 +26,13 @@ Performant Careers prints one JobPosting block on an open job page. Two filters 
 * `perfcareers_owns_jobposting` (default `true`): return `false` on a job to print no block there and leave JobPosting to the other plugin.
 * `perfcareers_jobposting` (`$data`, `$post`): change the JobPosting array before it is printed. Return an array; anything else prints nothing.
 
+= How do I show the job list in the classic editor or a page builder? =
+
+Add the shortcode `[perfcareers_jobs]` where you want the list. It shows the same list as the "Job list" block. Two optional attributes:
+
+* `type="FULL_TIME"`: only open jobs of one employment type. Use one of `FULL_TIME`, `PART_TIME`, `CONTRACTOR`, `TEMPORARY`, `INTERN`, `VOLUNTEER`, `PER_DIEM` or `OTHER`. Any other value shows the empty text.
+* `empty="…"`: the text shown when no job is open. Leave it out for "No open positions."
+
 = What happens when I delete the plugin? =
 
 Deleting the plugin removes every job (published, draft and in the Bin) with its fields, the scheduled events and the plugin's setting. To keep your jobs, tick "Keep jobs when the plugin is deleted" under Jobs > Settings first; only the scheduled events are removed then. On a network, each site follows its own setting.
@@ -38,6 +45,7 @@ Performant Careers stores no applicant data and sends nothing off your site. Whe
 
 = Unreleased =
 * The "Job list" block can show one employment type only: pick it under "Employment type" in the block's settings ("All types" is the default). Jobs of other types, and closed jobs, are not listed; with none of that type open, the block shows its empty text. Visitors can't change it, and still no script or stylesheet of ours loads.
+* The `[perfcareers_jobs]` shortcode shows the same list in the classic editor and page builders, with optional `type` (one employment type) and `empty` (the empty text) attributes. It loads nothing on pages that don't use it.
 
 = 0.1.0 =
 * Deleting the plugin removes jobs, their fields, events and the setting, unless "Keep jobs when the plugin is deleted" is ticked under Jobs > Settings.
