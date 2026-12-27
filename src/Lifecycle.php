@@ -21,6 +21,37 @@ final class Lifecycle {
 	 */
 	public function hook(): void {
 		add_action( 'wp_initialize_site', array( $this, 'initialize_site' ) );
+		add_action( 'upgrader_process_complete', array( $this, 'plugin_updated' ), 10, 2 );
+	}
+
+	/**
+	 * An update does not run activation, so re-schedule expiry events here. Only an update of this plugin does anything.
+	 *
+	 * @param mixed               $upgrader   The upgrader (unused).
+	 * @param array<string,mixed> $hook_extra What was updated.
+	 */
+	public function plugin_updated( $upgrader, $hook_extra ): void {
+		if ( ! self::is_our_update( (array) $hook_extra ) ) {
+			return;
+		}
+		if ( is_multisite() && is_plugin_active_for_network( plugin_basename( PERFCAREERS_FILE ) ) ) {
+			self::each_site( array( Expiry::class, 'schedule_all' ) );
+			return;
+		}
+		Expiry::schedule_all();
+	}
+
+	/**
+	 * True when a plugin update names this plugin, in bulk ('plugins') or single ('plugin') form.
+	 *
+	 * @param array<string,mixed> $extra The upgrader's hook_extra.
+	 */
+	private static function is_our_update( array $extra ): bool {
+		if ( 'update' !== ( $extra['action'] ?? '' ) || 'plugin' !== ( $extra['type'] ?? '' ) ) {
+			return false;
+		}
+		$plugins = $extra['plugins'] ?? array( $extra['plugin'] ?? '' );
+		return in_array( plugin_basename( PERFCAREERS_FILE ), (array) $plugins, true );
 	}
 
 	/**
