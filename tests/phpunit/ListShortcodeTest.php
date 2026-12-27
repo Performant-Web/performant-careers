@@ -122,4 +122,47 @@ class ListShortcodeTest extends WP_UnitTestCase {
 			$this->assertStringNotContainsString( 'performant-careers', (string) $handle );
 		}
 	}
+
+	/**
+	 * Fifty open jobs, alternately FULL_TIME and PART_TIME, with cold post and meta caches as on a first page view.
+	 */
+	private function fifty_open_jobs_alternating_type(): void {
+		$ids = array();
+		for ( $i = 1; $i <= 50; $i++ ) {
+			$type  = 0 === $i % 2 ? 'PART_TIME' : 'FULL_TIME';
+			$ids[] = $this->job( 'Job ' . $i, sprintf( '2025-11-%02d 10:00:00', ( $i % 28 ) + 1 ), array(), array( \Performant\Careers\Fields::EMPLOYMENT_TYPE => $type ) );
+		}
+		array_map( 'clean_post_cache', $ids );
+	}
+
+	public function test_fifty_open_jobs_shortcode_cost_two_queries_at_most(): void {
+		global $wpdb;
+		$this->fifty_open_jobs_alternating_type();
+
+		$before = $wpdb->num_queries;
+		$html   = do_shortcode( '[perfcareers_jobs]' );
+
+		$this->assertSame( 50, substr_count( $html, '<li class="perfcareers-list__item">' ) );
+		$this->assertLessThanOrEqual( 2, $wpdb->num_queries - $before ); // SPEC §10.
+	}
+
+	public function test_fifty_open_jobs_shortcode_type_cost_two_queries_at_most(): void {
+		global $wpdb;
+		$this->fifty_open_jobs_alternating_type();
+
+		$before = $wpdb->num_queries;
+		$html   = do_shortcode( '[perfcareers_jobs type="FULL_TIME"]' );
+
+		$this->assertSame( 25, substr_count( $html, '<li class="perfcareers-list__item">' ) );
+		$this->assertLessThanOrEqual( 2, $wpdb->num_queries - $before ); // SPEC §10.
+	}
+
+	public function test_shortcode_with_fifty_jobs_enqueues_no_plugin_assets(): void {
+		$this->fifty_open_jobs_alternating_type();
+
+		do_shortcode( '[perfcareers_jobs type="FULL_TIME"]' );
+
+		$this->assertSame( array(), array_values( array_filter( wp_scripts()->queue, static fn( string $handle ): bool => str_contains( $handle, 'performant-careers' ) ) ) );
+		$this->assertSame( array(), array_values( array_filter( wp_styles()->queue, static fn( string $handle ): bool => str_contains( $handle, 'performant-careers' ) ) ) );
+	}
 }
