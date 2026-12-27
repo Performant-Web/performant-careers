@@ -330,8 +330,8 @@ check_budget() {
 		measure >/dev/null
 		lower; on=$q
 		w profile hook --all --spotlight || true
-		settle
 		w plugin deactivate performant-careers $net --skip-plugins=action-scheduler --quiet
+		settle
 		measure >/dev/null
 		lower; off=$q
 		w profile hook --all --spotlight || true
