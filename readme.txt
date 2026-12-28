@@ -36,7 +36,7 @@ Add the shortcode `[perfcareers_jobs]` where you want the list. It shows the sam
 
 = What happens when I delete the plugin? =
 
-Deleting the plugin removes every job (published, draft and in the Bin) with its fields, the scheduled events and the plugin's setting. To keep your jobs, tick "Keep jobs when the plugin is deleted" under Jobs > Settings first; only the scheduled events are removed then. On a network, each site follows its own setting.
+Deleting the plugin removes every job (published, draft and in the Bin) with its fields, the job categories and their links to jobs, the scheduled events and the plugin's setting. To keep your jobs, tick "Keep jobs when the plugin is deleted" under Jobs > Settings first; the jobs and their categories stay and only the scheduled events are removed then. On a network, each site follows its own setting.
 
 == Privacy ==
 
@@ -45,6 +45,7 @@ Performant Careers stores no applicant data and sends nothing off your site. Whe
 == Changelog ==
 
 = Unreleased =
+* Deleting the plugin also removes the job categories and their links to jobs, unless "Keep jobs when the plugin is deleted" is ticked (each site on a network follows its own setting).
 * The `[perfcareers_jobs]` shortcode takes a `category` attribute (a category's slug) and lists only the open jobs in that category, as the "Job list" block does. It combines with `type` and `empty`; a slug that doesn't exist shows the empty text.
 * Jobs can be sorted into categories (Jobs > Categories). Editors pick them in the job editor and the Jobs list shows a Categories column; users who can manage categories create and rename them. Categories have no public pages and are not added to the job data.
 * The "Job list" block can show one category only: pick it under "Category" in the block's settings ("All categories" is the default). Only open jobs that have that category themselves are listed (not those only in a sub-category), and it combines with the employment type. With none open, or a category that no longer exists, the block shows its empty text. Visitors can't change it, and still no script or stylesheet of ours loads.
