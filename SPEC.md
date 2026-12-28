@@ -56,12 +56,12 @@ Figures from the factory research of 2026-12-25 (WordPress.org API). Feature row
 | Apply by link or email | v0.1 | F3 |
 | Job data for search engines | v0.1, with a required-fields test | F4 |
 | Closing date and expiry | v0.1 | F5 |
-| Categories and job types | later | §7 |
+| Categories and job types | **v0.2** job types (F7); **v0.3** categories (F9) | F7, F9 |
 | Visitor job submission (board) | not doing | §7 |
 | Application form with stored applicants | not doing in this plugin | §6 |
 | Filter the list by employment type (**v0.2**) | v0.2 | F7 |
 | Job list shortcode for page builders and classic editor (**v0.2**) | v0.2 | F8 |
-| Categories as a taxonomy (**v0.2**, held) | held for Mike's decision, not in v0.2 yet | §17 |
+| Categories as a taxonomy (**v0.3**) | v0.3 | F9 |
 
 ## 5. Search keywords
 
@@ -93,7 +93,7 @@ Chosen from the competitors' names and the seed searches in the research (volume
 | Expiry on a date, shown as closed, markup dropped | yes |
 | Filter that tells other plugins Careers owns job data | yes |
 
-**Not doing (v1), and why:** job categories and filters, search, visitor submissions, application forms, feeds, multiple locations per job, email reminders, translations of job fields: each adds weight the small first version doesn't need. The list is by date, newest first, with no JavaScript.
+**Not doing (v1), and why:** job categories (added in v0.3, F9), visitor-facing filters, search, visitor submissions, application forms, feeds, multiple locations per job, email reminders, translations of job fields: each adds weight the small first version doesn't need. The list is by date, newest first, with no JavaScript.
 
 **v0.2 scope (written 2026-12-26 from the rows marked "later" in §4 and §11):**
 
@@ -101,9 +101,18 @@ Chosen from the competitors' names and the seed searches in the research (volume
 | --- | --- |
 | **v0.2** Employment-type filter on the list: a block setting and a shortcode attribute, fixed by the page author, no visitor controls and no JavaScript. Uses the employment type already stored on each job: no new data | yes |
 | **v0.2** Shortcode `[perfcareers_jobs]`, same output as the block | yes |
-| **v0.2** Categories as a taxonomy | no, held (§17): new stored terms change uninstall |
+| **v0.2** Categories as a taxonomy | no, moved to v0.3 (F9, §17) |
 
 Everything under "Not doing (v1)" above stays not doing in v0.2. Visitor-facing filters and search need JavaScript or extra queries and are not a "later" item.
+
+**v0.3 scope (written 2026-12-28 from issue #43, Mike's decision, recorded in §17):**
+
+| Capability | In v0.3 |
+| --- | --- |
+| **v0.3** Categories as a taxonomy `perfcareers_category` on the job type, with a category setting on the "Job list" block and the shortcode, fixed by the page author (F9). New stored terms: uninstall removes them unless "keep data" is ticked (§14) | yes |
+| **v0.3** Job data (F4) is unchanged: categories are not printed in JobPosting | yes |
+
+Visitor-facing category filters, category archive pages and search stay not doing: they need JavaScript, extra queries or a public URL the decision does not ask for.
 
 ## 8. User flows and acceptance criteria
 
@@ -151,17 +160,31 @@ Everything under "Not doing (v1)" above stays not doing in v0.2. Visitor-facing 
    - [ ] Given `[perfcareers_jobs empty="Nothing now."]` with no open jobs, then "Nothing now." shows in `<p class="perfcareers-list__empty">`, escaped.
    - [ ] Given a page with no shortcode, then nothing of ours loads (§6, 6).
    - [ ] Given a password-protected, draft or expired job, then the shortcode does not list it.
+9. **F9 Filter the list by category (v0.3):** categories are a taxonomy `perfcareers_category` on the job type. In the "Job list" block's sidebar, or `category="..."` on the shortcode (F8), the page author picks one category.
+   - **Setting up:** users who can edit jobs assign categories in the job editor; users who can manage categories create and rename them. The taxonomy is hierarchical, so a job can have several categories. It has no public archive or feed, and `show_in_rest` is on.
+   - **Rules:** as F7: the author sets the category, no URL parameter is read, and the visitor sees only the result. A job matches a category only if it has that category itself (no child categories are included). Everything else about the list is as F2, including the markup, the order and "No listing limit". No category data is printed in the job data (F4).
+   - **Setting list:** the block's "Category" setting offers every existing category by name, after "All categories" (no filter), including one no open job has yet, so a category set up before its first job can still be chosen.
+   - **Empty:** no open job in that category: the block shows its empty text (F2). **Error:** a category that was deleted, or a misspelt slug in the shortcode, behaves as empty and never fails the page; in the editor the block shows "No job has this category."
+   - [ ] Given two open jobs in category A, one open job in B and one expired job in A, when the block is set to A, then exactly the two open jobs in A are listed, newest first.
+   - [ ] Given a job in categories A and B, when the block is set to B, then it is listed.
+   - [ ] Given a category no open job has, then the empty text shows and the page returns 200.
+   - [ ] Given no category set, then the list is as F2 and every open job is listed.
+   - [ ] Given a URL such as `?category=a`, then the list does not change.
+   - [ ] Given a deleted category in the block or a misspelt `category` in the shortcode, then the empty text shows and the page returns 200.
+   - [ ] Given a category, then no public archive URL is registered for it (`publicly_queryable` and rewrite off).
 
 ## 9. Design
 
 - **Components** (9): `Lifecycle` (activation, uninstall, multisite), `PostType` (type and fields), `Fields` (sanitising and validating), `Expiry` (open or closed, the scheduled event), `ListBlock`, `Templates` (single page and the theme override), `JobData\Builder` (the array), `JobData\Printer` (the block and the filter), `Admin\Notice` (editor message on missing fields).
 - **Added in v0.2:** `ListShortcode` (registers `[perfcareers_jobs]` and hands its attributes to `ListBlock`'s renderer; no markup of its own). `ListBlock` gains the employment-type attribute (F7). Component count after v0.2: 10. No new stored data, so the table below and uninstall (§14) are unchanged.
+- **Added in v0.3:** `PostType` registers the category taxonomy `perfcareers_category` on the job type (F9); no new component, so the count stays 10. `ListBlock` gains the category attribute and `ListShortcode` its `category` attribute (F9), both through the one renderer. New stored data: the category terms and their links to jobs; the table below and uninstall (§14) change for it.
 
 | Setting / stored data | Where stored | Default | Removed on uninstall? |
 | --- | --- | --- | --- |
 | Jobs | `wp_posts`, type `perfcareers_job` | none | yes (unless "keep data") |
 | Job fields | post meta `perfcareers_*` | none | yes |
 | Scheduled event per job | cron `perfcareers_expire` | none | yes |
+| Categories (**v0.3**) | taxonomy `perfcareers_category`: terms and their links to jobs | none | yes (unless "keep data") |
 | Keep data on uninstall | option `perfcareers_keep_data` | off | yes |
 
 - **Hooks and REST:** the type is `show_in_rest`, so the block editor and the standard REST routes work; no custom routes. Filters: `perfcareers_owns_jobposting`, `perfcareers_jobposting( array $data, WP_Post $post )`, `perfcareers_capability`.
@@ -179,6 +202,8 @@ Everything under "Not doing (v1)" above stays not doing in v0.2. Visitor-facing 
 | `Lifecycle` | §14 | administrator |
 | `ListBlock` (**v0.2**: type filter) | F7 | editor, visitor |
 | `ListShortcode` (**v0.2**) | F8 | editor, visitor |
+| `PostType` (**v0.3**: the category taxonomy) | F9 | editor, administrator |
+| `ListBlock`, `ListShortcode` (**v0.3**: category setting) | F9 | editor, visitor |
 
 ## 10. Performance budget
 
@@ -191,6 +216,7 @@ Everything under "Not doing (v1)" above stays not doing in v0.2. Visitor-facing 
 | Background work | one single event per job with an end date; no recurring job | test |
 | **v0.2** Careers page with a filtered block or the shortcode (50 open jobs) | same as the block above: ≤ 2 queries of ours, no script, no style; the filter is part of the one jobs query | query-count test |
 | **v0.2** Page with no shortcode and no block | +0 queries, 0 bytes of our code (registering the shortcode loads nothing on the page) | QUALITY.md §5 PR gate |
+| **v0.3** Careers page with a category-filtered block or the shortcode (50 open jobs) | same as the block above: ≤ 2 queries of ours, no script, no style; the category filter is a tax query inside the one jobs query, and no category terms are loaded for the list | query-count test |
 
 ## 11. Compatibility
 
@@ -220,6 +246,11 @@ Everything under "Not doing (v1)" above stays not doing in v0.2. Visitor-facing 
 | F8 (v0.2) | PHPUnit: draft, private, password-protected, expired jobs | none listed |
 | F7, F8 (v0.2) | query-count test: 50 jobs, filtered, and the shortcode | ≤ 2 queries of ours |
 | §6, 6 (v0.2) | e2e: page without the shortcode or block | no script or style of ours |
+| F9 (v0.3) | PHPUnit `ListCategoryTest`: job in two categories, expired, category with no open job, deleted or unknown slug, none set, `?category=` ignored; the shortcode's `category` equals the block's | only open jobs in the set category, newest first; same markup |
+| F9 (v0.3) | PHPUnit `CategoryTest`: taxonomy registered for the type, `show_in_rest` on, no public archive | as F9 |
+| F9 (v0.3) | e2e: category-filtered block, empty state | as the criteria; status 200; no script |
+| F7, F8, F9 (v0.3) | query-count test: 50 jobs with the category filter, and the shortcode | ≤ 2 queries of ours |
+| §14, F9 (v0.3) | uninstall leftover scan, with and without "keep data" | terms and links gone, or kept as the option says |
 
 Edge cases: end date today at midnight in another time zone; a job in draft or private (no markup, not listed); a password-protected job (no markup); the apply link with spaces; a very long description; multisite.
 
@@ -232,7 +263,7 @@ Edge cases: end date today at midnight in another time zone; a job in draft or p
 ## 14. Install, upgrade, deactivate, uninstall
 
 - Install: registers the type and flushes rewrite rules once. Deactivate: removes the scheduled events and loses no data. Upgrade: no earlier version; re-schedule events on upgrade.
-- Uninstall: removes jobs, fields, events and the option, unless "keep data" is ticked.
+- Uninstall: removes jobs, fields, events and the option, unless "keep data" is ticked. **v0.3:** also removes the category terms and their links to jobs (taxonomy `perfcareers_category`), under the same rule.
 
 ## 15. Open questions
 
@@ -248,8 +279,8 @@ Edge cases: end date today at midnight in another time zone; a job in draft or p
 - Google, Job posting structured data: https://developers.google.com/search/docs/appearance/structured-data/job-posting (read by the lead on 2026-12-25, recorded on issue #21; this session could not open it; see §15, 1).
 - WP Job Manager reviews: https://wordpress.org/support/plugin/wp-job-manager/reviews/?filter=1
 
-## 17. v0.2: held for Mike's decision (not features yet)
+## 17. Held items: decisions record
 
-Written 2026-12-26 (issue #38). Each is a "later" item that the rules for v0.2 keep out until Mike decides. Nothing here is built.
+Written 2026-12-26 (issue #38). Each was a "later" item that the rules for v0.2 kept out until Mike decided.
 
-- **Categories as a taxonomy** (§4 "Categories and job types", later): stored terms are new data and uninstall must delete them (§14 changes). Recommendation: yes after v0.2 ships, one taxonomy `perfcareers_category`, with uninstall removing its terms in the same PR.
+- **Categories as a taxonomy** (§4 "Categories and job types"): **decided 2026-12-28 (issue #43), yes, after v0.2 ships.** Built as F9 (v0.3): one taxonomy `perfcareers_category` on the job type, `show_in_rest`, no public archive; the Job list block and shortcode get a category setting; uninstall removes its terms unless "keep data" is ticked (§14). Nothing is built until the v0.3 build issues are filed.
