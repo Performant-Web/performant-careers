@@ -62,6 +62,7 @@ Figures from the factory research of 2026-12-25 (WordPress.org API). Feature row
 | Filter the list by employment type (**v0.2**) | v0.2 | F7 |
 | Job list shortcode for page builders and classic editor (**v0.2**) | v0.2 | F8 |
 | Categories as a taxonomy (**v0.3**) | v0.3 | F9 |
+| Tell Google when a job is published, changed or closed (Indexing API, owner's own key, off by default) (**v0.3**) | v0.3 | F10 |
 
 ## 5. Search keywords
 
@@ -76,7 +77,7 @@ Chosen from the competitors' names and the seed searches in the research (volume
 ## 6. Must never
 
 1. Store applicant data: no form, no uploads, no applicant table. Applying is a link or an email address.
-2. Call Google's Indexing API or any outside service.
+2. Call any outside service unless the owner switched it on and gave their own key; the only one is Google's Indexing API, with the job's URL only (F10; DECISIONS row 136, issue #81).
 3. Print JobPosting data that another plugin prints (F6).
 4. Print JobPosting data for an expired or closed job, or for a job missing a required field (F4, F5).
 5. Return a 404 for an expired job.
@@ -111,6 +112,7 @@ Everything under "Not doing (v1)" above stays not doing in v0.2. Visitor-facing 
 | --- | --- |
 | **v0.3** Categories as a taxonomy `perfcareers_category` on the job type, with a category setting on the "Job list" block and the shortcode, fixed by the page author (F9). New stored terms: uninstall removes them unless "keep data" is ticked (§14) | yes |
 | **v0.3** Job data (F4) is unchanged: categories are not printed in JobPosting | yes |
+| **v0.3** Setting "Tell Google when a job is published, changed or closed", **off by default**, with the owner's own Google service-account key: a background ping to Google's Indexing API with the job's URL and the update type only (F10; DECISIONS row 136, issue #81). New stored data: the setting, the key (a secret) and each job's last ping result; uninstall removes them (§14) | yes |
 
 Visitor-facing category filters, category archive pages and search stay not doing: they need JavaScript, extra queries or a public URL the decision does not ask for.
 
@@ -172,12 +174,28 @@ Visitor-facing category filters, category archive pages and search stay not doin
    - [ ] Given a URL such as `?category=a`, then the list does not change.
    - [ ] Given a deleted category in the block or a misspelt `category` in the shortcode, then the empty text shows and the page returns 200.
    - [ ] Given a category, then no public archive URL is registered for it (`publicly_queryable` and rewrite off).
+10. **F10 Tell Google about job changes (v0.3, off by default):** Google's Indexing API is supported for job pages and gets new and closed jobs into search much faster than a crawl (DECISIONS row 136, issue #81; Mike: "off by default").
+   - **Setting up:** on the type's screen, next to "Keep data", an administrator (`manage_options`) ticks "Tell Google when a job is published, changed or closed" and pastes their own Google service-account key (the JSON file Google gives). Help text says the service account must be added as an owner of the site in Google Search Console, and names what is sent (below). We ship no key and no Google project of ours. The tick does nothing until a valid key is saved; the screen says "Add your Google key to start."
+   - **The key is a secret** (STANDARDS §3, 6): saved in an option with autoload off, not in REST, never printed again after saving (the screen says "A key is saved." with a "Remove key" checkbox), never in a log, an error message, the job's screen or any diagnostics. On save it is checked: valid JSON of `"type": "service_account"` with `client_email` and `private_key`, and the private key opens with OpenSSL; otherwise it is not saved and the screen says why (without echoing the key). Without the PHP OpenSSL extension the setting is disabled and says so.
+   - **When it pings:** a published job is saved for the first time or changed → `URL_UPDATED`. The job closes (end date passed, F5) or is password-protected, so its page stays up (200) without job data → `URL_UPDATED`, so Google re-reads it and drops the posting. The job leaves `publish` (draft, private, trash, deleted) → `URL_DELETED`. Nothing else pings: not autosaves, revisions, other post types, or a job saved while the setting is off.
+   - **Saving never waits:** the save schedules one single cron event for that job (`perfcareers_indexing_ping`, args: the post ID); if one is already pending for the job, no second one is added. The event works out the update type from the job's state when it runs, so several quick edits make one ping. The setting turned off, or the key removed, clears pending events.
+   - **What leaves the site:** to `indexing.googleapis.com`, only `{"url": "<the job's permalink>", "type": "URL_UPDATED" | "URL_DELETED"}`. To get the access token Google requires, one request to `oauth2.googleapis.com` with an assertion signed by the owner's key (the service account's email, the Indexing API scope, issue and expiry times): no job or site data. The token is not stored. Requests use `wp_safe_remote_post` with a 10-second timeout and are sent only to those two hosts.
+   - **Errors:** each ping's result (time, update type, and "Sent" or the HTTP status with Google's short message, or "Could not reach Google") is kept on the job and shown on the job's screen to users who can edit it. A failure is not retried in a loop: the next save of the job pings again. A failed ping never blocks saving, publishing or the job page.
+   - [ ] Given a fresh install, then the setting is off and no job save sends any request.
+   - [ ] Given the setting on and a valid key, when a job is published, then one event is scheduled, the save makes no outside request, and the event sends exactly the job's URL with `URL_UPDATED`.
+   - [ ] Given a job that expires (F5), then the ping is `URL_UPDATED`; given a job moved to trash or draft, then the ping is `URL_DELETED`.
+   - [ ] Given three saves of the job before the event runs, then one ping is sent.
+   - [ ] Given an invalid key, then it is not saved and the message does not contain the pasted text.
+   - [ ] Given a saved key, then neither the settings screen, the job screen, REST, `debug.log` nor any error message contains it.
+   - [ ] Given Google answers 403 or 429, or does not answer, then the job saves, the job's screen shows the failure, and no further request is made until the next save.
+   - [ ] Given any front-end page, then no outside request is made.
 
 ## 9. Design
 
 - **Components** (9): `Lifecycle` (activation, uninstall, multisite), `PostType` (type and fields), `Fields` (sanitising and validating), `Expiry` (open or closed, the scheduled event), `ListBlock`, `Templates` (single page and the theme override), `JobData\Builder` (the array), `JobData\Printer` (the block and the filter), `Admin\Notice` (editor message on missing fields).
 - **Added in v0.2:** `ListShortcode` (registers `[perfcareers_jobs]` and hands its attributes to `ListBlock`'s renderer; no markup of its own). `ListBlock` gains the employment-type attribute (F7). Component count after v0.2: 10. No new stored data, so the table below and uninstall (§14) are unchanged.
 - **Added in v0.3:** `PostType` registers the category taxonomy `perfcareers_category` on the job type (F9); no new component, so the count stays 10. `ListBlock` gains the category attribute and `ListShortcode` its `category` attribute (F9), both through the one renderer. New stored data: the category terms and their links to jobs; the table below and uninstall (§14) change for it.
+- **Added in v0.3 for F10:** `Indexing\Settings` (the setting and the key field on the type's screen: capability, nonce, key check, masking), `Indexing\Client` (signs the token request with the owner's key and sends one ping; knows only the two Google hosts) and `Indexing\Notifier` (watches job status changes, schedules the single event, runs it through `Client`, records the result on the job). Component count after v0.3: 13.
 
 | Setting / stored data | Where stored | Default | Removed on uninstall? |
 | --- | --- | --- | --- |
@@ -186,6 +204,10 @@ Visitor-facing category filters, category archive pages and search stay not doin
 | Scheduled event per job | cron `perfcareers_expire` | none | yes |
 | Categories (**v0.3**) | taxonomy `perfcareers_category`: terms and their links to jobs | none | yes (unless "keep data") |
 | Keep data on uninstall | option `perfcareers_keep_data` | off | yes |
+| Tell Google (**v0.3**, F10) | option `perfcareers_indexing_enabled` | off | yes |
+| Google service-account key (**v0.3**, F10; a secret) | option `perfcareers_indexing_key`, autoload off, not in REST | none | yes, always, even with "keep data" |
+| Last ping result per job (**v0.3**, F10) | post meta `perfcareers_indexing_status` | none | yes (with the job) |
+| Pending ping per job (**v0.3**, F10) | cron `perfcareers_indexing_ping`, single event | none | yes |
 
 - **Hooks and REST:** the type is `show_in_rest`, so the block editor and the standard REST routes work; no custom routes. Filters: `perfcareers_owns_jobposting`, `perfcareers_jobposting( array $data, WP_Post $post )`, `perfcareers_capability`.
 - **Admin UI:** the type's own menu; one meta box or sidebar panel for the fields; one setting, "Keep data", on the type's screen. Empty state: "No jobs yet. Add one."
@@ -204,6 +226,8 @@ Visitor-facing category filters, category archive pages and search stay not doin
 | `ListShortcode` (**v0.2**) | F8 | editor, visitor |
 | `PostType` (**v0.3**: the category taxonomy) | F9 | editor, administrator |
 | `ListBlock`, `ListShortcode` (**v0.3**: category setting) | F9 | editor, visitor |
+| `Indexing\Settings` (**v0.3**) | F10 | administrator |
+| `Indexing\Notifier`, `Indexing\Client` (**v0.3**) | F10 | editor (job screen), cron |
 
 ## 10. Performance budget
 
@@ -217,6 +241,7 @@ Visitor-facing category filters, category archive pages and search stay not doin
 | **v0.2** Careers page with a filtered block or the shortcode (50 open jobs) | same as the block above: ≤ 2 queries of ours, no script, no style; the filter is part of the one jobs query | query-count test |
 | **v0.2** Page with no shortcode and no block | +0 queries, 0 bytes of our code (registering the shortcode loads nothing on the page) | QUALITY.md §5 PR gate |
 | **v0.3** Careers page with a category-filtered block or the shortcode (50 open jobs) | same as the block above: ≤ 2 queries of ours, no script, no style; the category filter is a tax query inside the one jobs query, and no category terms are loaded for the list | query-count test |
+| **v0.3** Indexing ping (F10) | setting off: +0 queries, nothing scheduled. On: saving a job adds one cron row at most and no outside request; the event makes at most two requests (token, ping), 10-second timeout each; front end: +0 queries, no request | test with `pre_http_request` |
 
 ## 11. Compatibility
 
@@ -251,19 +276,27 @@ Visitor-facing category filters, category archive pages and search stay not doin
 | F9 (v0.3) | e2e: category-filtered block, empty state | as the criteria; status 200; no script |
 | F7, F8, F9 (v0.3) | query-count test: 50 jobs with the category filter, and the shortcode | ≤ 2 queries of ours |
 | §14, F9 (v0.3) | uninstall leftover scan, with and without "keep data" | terms and links gone, or kept as the option says |
+| F10 (v0.3) | PHPUnit `IndexingNotifierTest`: setting off; first publish, edit, expiry (F5), password, draft, trash, delete; autosave and revision; three saves before the event; setting turned off with an event pending | off: no event and no request; otherwise one event per job, the update type as F10, no request during the save |
+| F10 (v0.3) | PHPUnit `IndexingClientTest` with `pre_http_request`: the requests made; 200, 403, 429, timeout | only the two Google hosts; the ping body is exactly the URL and type; the result is recorded on the job; no retry, no exception |
+| F10 (v0.3) | PHPUnit `IndexingSettingsTest`: no capability, bad nonce, invalid JSON, wrong `type`, a key OpenSSL can't read, a valid key, "Remove key" | only `manage_options` with a nonce saves; invalid keys are refused with a message that holds no key text; the option is autoload off and not in REST |
+| F10, §6 (v0.3) | PHPUnit: the saved key's private part searched for in the settings and job screens' HTML, REST responses, error messages and `debug.log` | not found |
+| F10 (v0.3) | e2e: the setting is off on a fresh site; after saving a key the screen shows "A key is saved." and not the key; a job with a failed ping shows the failure | as the criteria |
+| F10, §10 (v0.3) | `pre_http_request` on the home page, the careers page and a job page, setting on | no outside request |
+| §14, F10 (v0.3) | uninstall leftover scan, with and without "keep data" | the key gone in both; the setting, meta and events gone as the table in §9 says |
 
 Edge cases: end date today at midnight in another time zone; a job in draft or private (no markup, not listed); a password-protected job (no markup); the apply link with spaces; a very long description; multisite.
 
 ## 13. Privacy, security and outside connections
 
-- Outside requests: none. No Indexing API (§6).
+- Outside requests: none unless the owner turns on F10 (**v0.3**, off by default) and saves their own Google service-account key. Then, only in a background event after a job changes: one token request to `oauth2.googleapis.com` (an assertion signed by the owner's key; no job or site data) and one request to `indexing.googleapis.com` with the job's URL and the update type. Nothing else, nowhere else (§6, 2; DECISIONS row 136). The readme's privacy section names Google, both hosts, what is sent, when, and that it is off by default and uses the owner's own key (factory `legal/README.md`).
+- Secrets: the Google key is stored as STANDARDS §3, 6 says (autoload off, never printed, masked) and never appears in logs or diagnostics (F10).
 - Personal data: none collected. A `mailto:` address is content the owner types, shown on the page; the readme says so. No exporter or eraser is needed.
 - Capabilities: the post type's own; every field saved with a nonce and `edit_post`; links sanitised with `esc_url_raw` and a scheme list; output escaped; JSON-LD through `wp_json_encode` with `JSON_HEX_TAG`.
 
 ## 14. Install, upgrade, deactivate, uninstall
 
 - Install: registers the type and flushes rewrite rules once. Deactivate: removes the scheduled events and loses no data. Upgrade: no earlier version; re-schedule events on upgrade.
-- Uninstall: removes jobs, fields, events and the option, unless "keep data" is ticked. **v0.3:** also removes the category terms and their links to jobs (taxonomy `perfcareers_category`), under the same rule.
+- Uninstall: removes jobs, fields, events and the option, unless "keep data" is ticked. **v0.3:** also removes the category terms and their links to jobs (taxonomy `perfcareers_category`), under the same rule. **v0.3 (F10):** removes `perfcareers_indexing_enabled`, the job meta `perfcareers_indexing_status` and pending `perfcareers_indexing_ping` events under the same rule, and always removes the key `perfcareers_indexing_key`, even with "keep data" (a secret is not left behind). Deactivate clears pending ping events and sends nothing.
 
 ## 15. Open questions
 
@@ -284,3 +317,4 @@ Edge cases: end date today at midnight in another time zone; a job in draft or p
 Written 2026-12-26 (issue #38). Each was a "later" item that the rules for v0.2 kept out until Mike decided.
 
 - **Categories as a taxonomy** (§4 "Categories and job types"): **decided 2026-12-28 (issue #43), yes, after v0.2 ships.** Built as F9 (v0.3): one taxonomy `perfcareers_category` on the job type, `show_in_rest`, no public archive; the Job list block and shortcode get a category setting; uninstall removes its terms unless "keep data" is ticked (§14). Nothing is built until the v0.3 build issues are filed.
+- **Google Indexing API ping** (§6, 2): **decided 2026-12-28 (issue #81, DECISIONS row 136), yes, off by default** (Mike: "off by default"). Row 136: an outside request is fine when the service is a core, disclosed part of what the plugin does and the owner chose it. The old rule "Call Google's Indexing API or any outside service" is reworded in §6. Built as F10 (v0.3): the owner's own service-account key, stored as a secret; only the job's URL and the update type go to Google; saving never waits. Nothing is built until the v0.3 build issues are filed.
