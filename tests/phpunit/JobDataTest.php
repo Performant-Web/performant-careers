@@ -9,6 +9,7 @@ namespace Performant\Careers\Tests;
 
 use Performant\Careers\Fields;
 use Performant\Careers\JobData\Builder;
+use Performant\Careers\PostType;
 use WP_UnitTestCase;
 
 /**
@@ -149,5 +150,17 @@ class JobDataTest extends WP_UnitTestCase {
 	public function test_very_long_description_builds(): void {
 		$data = Builder::build( $this->job( array(), array( 'post_content' => str_repeat( 'word ', 4000 ) ) ) );
 		$this->assertGreaterThan( 19999, strlen( $data['description'] ) );
+	}
+
+	public function test_category_does_not_change_the_job_data(): void {
+		$job    = $this->job();
+		$before = Builder::build( $job );
+		$term   = self::factory()->term->create( array( 'taxonomy' => PostType::CATEGORY ) );
+		$this->assertIsArray( wp_set_object_terms( $job->ID, array( $term ), PostType::CATEGORY ) );
+		$this->assertSame( array( $term ), wp_get_object_terms( $job->ID, PostType::CATEGORY, array( 'fields' => 'ids' ) ) );
+		$after = Builder::build( get_post( $job->ID ) );
+		$this->assertSame( $before, $after );
+		$this->assertArrayNotHasKey( 'category', $after );
+		$this->assertArrayNotHasKey( 'occupationalCategory', $after );
 	}
 }
