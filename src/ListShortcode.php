@@ -1,6 +1,6 @@
 <?php
 /**
- * The [perfcareers_jobs] shortcode: the Job list for classic editors and page builders (SPEC §8 F8).
+ * The [perfcareers_jobs] shortcode: the Job list for classic editors and page builders (SPEC §8 F8, F9).
  *
  * @package Performant\Careers
  */
@@ -32,14 +32,15 @@ final class ListShortcode {
 	/**
 	 * The shortcode callback.
 	 *
-	 * @param array<string,string>|string $atts Attributes as typed: type="..." and empty="...".
+	 * @param array<string,string>|string $atts Attributes as typed: type="...", category="..." and empty="...".
 	 * @return string Escaped HTML.
 	 */
 	public static function render( $atts ): string {
 		$atts = shortcode_atts(
 			array(
-				'type'  => '',
-				'empty' => '',
+				'type'     => '',
+				'category' => '',
+				'empty'    => '',
 			),
 			is_array( $atts ) ? $atts : array(),
 			self::TAG
@@ -47,6 +48,7 @@ final class ListShortcode {
 		return ListBlock::render_list(
 			array(
 				'employmentType' => $atts['type'],
+				'category'       => $atts['category'],
 				'emptyText'      => $atts['empty'],
 			),
 			time()
