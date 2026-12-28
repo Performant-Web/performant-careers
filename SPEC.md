@@ -7,7 +7,7 @@
 | Slug | `performant-careers` (free on WordPress.org: yes, checked 2026-12-25; recheck before submission) |
 | Status | approved 2026-12-25 |
 | Category | business-sites |
-| Last updated | 2026-12-25 |
+| Last updated | 2026-12-28 |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-careers.md` (figures of 2026-12-25) |
 | Prefix | `perfcareers_` (options, hooks, meta); post type `perfcareers_job`; namespace `Performant\Careers` |
@@ -131,7 +131,7 @@ Everything under "Not doing (v1)" above stays not doing in v0.2. Visitor-facing 
    - [ ] Given an end date earlier than now (site time zone), when the page loads, then it returns 200, shows "This position is closed", has no apply link and no job data, and is left out of the list.
    - [ ] Given the end date is changed to the future, then the job is open again with no other action.
    - [ ] Given no end date, then it stays open until set to draft.
-   - [ ] Given a page cache, then the cache is cleared for that page at the end date through a single scheduled event per job (§9).
+   - [ ] Given a page cache, then the job's cached copy is cleared at the end date (WordPress's `clean_post_cache`, which caching plugins can act on) through a single scheduled event per job (§9). The plugin does not clear the page cache itself, and changes no job data.
 6. **F6 One owner of job data:**
    - [ ] Given another plugin that prints JobPosting for our post type, when the filter `perfcareers_owns_jobposting` returns true (the default), then Schema Markup and other plugins can read it and skip; and given the filter returns false, then we print nothing.
    - [ ] Given Performant Schema Markup is active, then the page has exactly one JobPosting.
