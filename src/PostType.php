@@ -16,11 +16,12 @@ use WP_Post;
  */
 final class PostType {
 
-	const TYPE   = 'perfcareers_job';
-	const NONCE  = 'perfcareers_job_fields';
-	const ACTION = 'perfcareers_job_fields';
-	const KEEP   = 'perfcareers_keep_data';
-	const GROUP  = 'perfcareers_settings';
+	const TYPE     = 'perfcareers_job';
+	const CATEGORY = 'perfcareers_category';
+	const NONCE    = 'perfcareers_job_fields';
+	const ACTION   = 'perfcareers_job_fields';
+	const KEEP     = 'perfcareers_keep_data';
+	const GROUP    = 'perfcareers_settings';
 
 	/**
 	 * Hook into WordPress.
@@ -34,7 +35,7 @@ final class PostType {
 	}
 
 	/**
-	 * Register the post type and every job meta key.
+	 * Register the post type, its category taxonomy and every job meta key.
 	 */
 	public function register(): void {
 		/**
@@ -62,6 +63,8 @@ final class PostType {
 			)
 		);
 
+		$this->register_category();
+
 		foreach ( Fields::keys() as $key ) {
 			register_post_meta(
 				self::TYPE,
@@ -80,6 +83,46 @@ final class PostType {
 				)
 			);
 		}
+	}
+
+	/**
+	 * Register job categories (SPEC F9): for organising jobs in the admin only, so no archive, feed or query var.
+	 * Capabilities are WordPress's taxonomy defaults: manage_categories creates and renames, edit_posts assigns.
+	 */
+	private function register_category(): void {
+		register_taxonomy(
+			self::CATEGORY,
+			self::TYPE,
+			array(
+				'labels'             => array(
+					'name'          => __( 'Categories', 'performant-careers' ),
+					'singular_name' => __( 'Category', 'performant-careers' ),
+					'menu_name'     => __( 'Categories', 'performant-careers' ),
+					'all_items'     => __( 'All Categories', 'performant-careers' ),
+					'edit_item'     => __( 'Edit Category', 'performant-careers' ),
+					'view_item'     => __( 'View Category', 'performant-careers' ),
+					'update_item'   => __( 'Update Category', 'performant-careers' ),
+					'add_new_item'  => __( 'Add New Category', 'performant-careers' ),
+					'new_item_name' => __( 'New Category Name', 'performant-careers' ),
+					'parent_item'   => __( 'Parent Category', 'performant-careers' ),
+					'search_items'  => __( 'Search Categories', 'performant-careers' ),
+					'not_found'     => __( 'No categories found.', 'performant-careers' ),
+					'back_to_items' => __( '&larr; Go to Categories', 'performant-careers' ),
+				),
+				'hierarchical'       => true,
+				'public'             => false,
+				'publicly_queryable' => false,
+				'rewrite'            => false,
+				'query_var'          => false,
+				'show_ui'            => true,
+				'show_in_menu'       => true,
+				'show_in_rest'       => true,
+				'show_admin_column'  => true,
+				'show_in_nav_menus'  => false,
+				'show_tagcloud'      => false,
+				'show_in_quick_edit' => true,
+			)
+		);
 	}
 
 	/**
