@@ -9,6 +9,7 @@ namespace Performant\Careers\Tests;
 
 use Performant\Careers\ListBlock;
 use Performant\Careers\ListShortcode;
+use Performant\Careers\PostType;
 use WP_UnitTestCase;
 
 /**
@@ -110,6 +111,98 @@ class ListShortcodeTest extends WP_UnitTestCase {
 		$this->job( 'Open', '2025-12-01 10:00:00' );
 
 		$html = do_shortcode( '[perfcareers_jobs]' );
+
+		$this->assertSame( 1, substr_count( $html, '<li class="perfcareers-list__item">' ) );
+		$this->assertStringContainsString( '>Open</a>', $html );
+	}
+
+	/**
+	 * A job category.
+	 *
+	 * @param string $slug Slug, also its name.
+	 */
+	private function category( string $slug ): int {
+		return (int) self::factory()->term->create(
+			array(
+				'taxonomy' => PostType::CATEGORY,
+				'name'     => $slug,
+				'slug'     => $slug,
+			)
+		);
+	}
+
+	/**
+	 * Categories A and B: two open jobs in A (one FULL_TIME, one PART_TIME), one open in B, one expired in A.
+	 */
+	private function jobs_in_categories(): void {
+		$a = $this->category( 'a' );
+		$b = $this->category( 'b' );
+		wp_set_object_terms( $this->job( 'Baker', '2025-12-01 10:00:00', array(), array( \Performant\Careers\Fields::EMPLOYMENT_TYPE => 'FULL_TIME' ) ), $a, PostType::CATEGORY );
+		wp_set_object_terms( $this->job( 'Chef', '2025-12-20 10:00:00', array(), array( \Performant\Careers\Fields::EMPLOYMENT_TYPE => 'PART_TIME' ) ), $a, PostType::CATEGORY );
+		wp_set_object_terms( $this->job( 'Waiter', '2025-12-10 10:00:00' ), $b, PostType::CATEGORY );
+		wp_set_object_terms( $this->job( 'Ended', '2025-12-05 10:00:00', array(), array( \Performant\Careers\Fields::END_DATE => '2020-01-01' ) ), $a, PostType::CATEGORY );
+	}
+
+	public function test_category_equals_the_block_with_that_category(): void {
+		$this->jobs_in_categories();
+
+		$html = do_shortcode( '[perfcareers_jobs category="a"]' );
+
+		$this->assertSame( ListBlock::render_list( array( 'category' => 'a' ), time() ), $html );
+		$this->assertSame( 2, substr_count( $html, '<li class="perfcareers-list__item">' ) );
+		$this->assertStringContainsString( '>Baker</a>', $html );
+		$this->assertStringContainsString( '>Chef</a>', $html );
+		$this->assertStringNotContainsString( 'Waiter', $html );
+		$this->assertStringNotContainsString( 'Ended', $html );
+	}
+
+	public function test_unknown_category_renders_the_empty_text(): void {
+		$this->jobs_in_categories();
+
+		$this->assertSame(
+			'<p class="perfcareers-list__empty">No open positions.</p>',
+			do_shortcode( '[perfcareers_jobs category="no-such-slug"]' )
+		);
+	}
+
+	public function test_category_combines_with_type_and_empty_as_the_block_does(): void {
+		$this->jobs_in_categories();
+
+		$html = do_shortcode( '[perfcareers_jobs category="a" type="FULL_TIME" empty="Nothing now."]' );
+
+		$this->assertSame(
+			ListBlock::render_list(
+				array(
+					'category'       => 'a',
+					'employmentType' => 'FULL_TIME',
+					'emptyText'      => 'Nothing now.',
+				),
+				time()
+			),
+			$html
+		);
+		$this->assertStringContainsString( '>Baker</a>', $html );
+		$this->assertStringNotContainsString( 'Chef', $html );
+		$this->assertSame(
+			'<p class="perfcareers-list__empty">Nothing now.</p>',
+			do_shortcode( '[perfcareers_jobs category="b" type="PART_TIME" empty="Nothing now."]' )
+		);
+	}
+
+	public function test_category_lists_no_draft_private_password_or_expired_job(): void {
+		$a   = $this->category( 'a' );
+		$ids = array(
+			$this->job( 'Draft', '2025-12-01 10:00:00', array( 'post_status' => 'draft' ) ),
+			$this->job( 'Private', '2025-12-01 10:00:00', array( 'post_status' => 'private' ) ),
+			$this->job( 'Locked', '2025-12-01 10:00:00', array( 'post_password' => 'secret' ) ),
+			$this->job( 'Ended', '2025-12-01 10:00:00', array(), array( \Performant\Careers\Fields::END_DATE => '2020-01-01' ) ),
+			$this->job( 'Open', '2025-12-01 10:00:00' ),
+		);
+		foreach ( $ids as $id ) {
+			wp_set_object_terms( $id, $a, PostType::CATEGORY );
+		}
+
+		$html = do_shortcode( '[perfcareers_jobs category="a"]' );
 
 		$this->assertSame( 1, substr_count( $html, '<li class="perfcareers-list__item">' ) );
 		$this->assertStringContainsString( '>Open</a>', $html );
