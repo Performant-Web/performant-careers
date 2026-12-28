@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { request, type APIRequestContext, type Page } from '@playwright/test';
 import { test, expect, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 import { isListed, phpDate, placeText, siteDay, siteOffsetMinutes, type StoredJob } from './utils/job-facts';
@@ -22,7 +23,7 @@ async function createJob( requestUtils: RequestUtils, title: string, status: str
 /** An editor account and a REST client logged in as it. */
 async function editorClient( requestUtils: RequestUtils, baseURL: string ) {
 	const username = `facts-editor-${ Date.now() }`;
-	const password = `pw-${ Math.random().toString( 36 ).slice( 2 ) }-${ Date.now() }`;
+	const password = randomBytes( 24 ).toString( 'base64url' );
 	const user = await requestUtils.rest< { id: number } >( {
 		method: 'POST',
 		path: '/wp/v2/users',
