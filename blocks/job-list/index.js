@@ -1,9 +1,9 @@
 /**
- * Job list block in the editor: a server-rendered preview, the empty text and the employment type in the sidebar
- * (SPEC §8 F2, F7).
+ * Job list block in the editor: a server-rendered preview, the empty text, the employment type and the category in
+ * the sidebar (SPEC §8 F2, F7, F9).
  * Plain JavaScript on WordPress globals, so there is no build step. Nothing of ours loads on the front end.
  */
-( function ( blocks, blockEditor, components, element, i18n, serverSideRender ) {
+( function ( blocks, blockEditor, components, data, element, i18n, serverSideRender ) {
 	const el = element.createElement;
 	const __ = i18n.__;
 
@@ -31,8 +31,34 @@
 		return '' !== normal && ! TYPES.some( ( option ) => option.value === normal );
 	}
 
+	// Every category by name, hierarchy shown flat (SPEC §8 F9 "Setting list"); terms no open job has included.
+	const TERMS_QUERY = { per_page: -1, orderby: 'name', order: 'asc', hide_empty: false, _fields: 'id,name,slug' };
+
+	/**
+	 * The category options: "All categories", then every loaded term by name, then a saved slug not among them.
+	 *
+	 * @param {Array|null} terms    The loaded terms, or null while they load (or when the user can't read them).
+	 * @param {string}     category The attribute.
+	 * @return {{options: Array, unknown: boolean}} The options, and whether the saved slug is unknown.
+	 */
+	function categoryOptions( terms, category ) {
+		const options = [ { value: '', label: __( 'All categories', 'performant-careers' ) } ];
+		if ( ! Array.isArray( terms ) ) {
+			return { options: category ? options.concat( [ { value: category, label: category } ] ) : options, unknown: false };
+		}
+		terms.forEach( ( term ) => options.push( { value: term.slug, label: term.name } ) );
+		const normal = String( category || '' ).trim().toLowerCase();
+		const unknown = '' !== normal && ! terms.some( ( term ) => term.slug === normal );
+		return { options: unknown ? options.concat( [ { value: category, label: category } ] ) : options, unknown };
+	}
+
 	blocks.registerBlockType( 'performant-careers/job-list', {
 		edit( props ) {
+			const terms = data.useSelect(
+				( select ) => select( 'core' ).getEntityRecords( 'taxonomy', 'perfcareers_category', TERMS_QUERY ),
+				[]
+			);
+			const categories = categoryOptions( terms, props.attributes.category );
 			return el(
 				element.Fragment,
 				null,
@@ -62,6 +88,16 @@
 							},
 							__nextHasNoMarginBottom: true,
 							__next40pxDefaultSize: true,
+						} ),
+						el( components.SelectControl, {
+							label: __( 'Category', 'performant-careers' ),
+							value: props.attributes.category,
+							options: categories.options,
+							onChange( value ) {
+								props.setAttributes( { category: value } );
+							},
+							__nextHasNoMarginBottom: true,
+							__next40pxDefaultSize: true,
 						} )
 					)
 				),
@@ -70,6 +106,8 @@
 					blockEditor.useBlockProps(),
 					isUnknownType( props.attributes.employmentType ) &&
 						el( components.Notice, { status: 'warning', isDismissible: false }, __( 'No job has this type.', 'performant-careers' ) ),
+					categories.unknown &&
+						el( components.Notice, { status: 'warning', isDismissible: false }, __( 'No job has this category.', 'performant-careers' ) ),
 					el( serverSideRender, {
 						block: 'performant-careers/job-list',
 						attributes: props.attributes,
@@ -81,4 +119,4 @@
 			return null;
 		},
 	} );
-} )( window.wp.blocks, window.wp.blockEditor, window.wp.components, window.wp.element, window.wp.i18n, window.wp.serverSideRender );
+} )( window.wp.blocks, window.wp.blockEditor, window.wp.components, window.wp.data, window.wp.element, window.wp.i18n, window.wp.serverSideRender );
