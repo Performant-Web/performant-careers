@@ -40,7 +40,7 @@ Follow the factory's [`RISK.md`](https://github.com/Performant-Web/factory/blob/
 ## Never (in addition to SPEC §6 and STANDARDS.md §1)
 
 - Never store applicant data (SPEC §7).
-- Never call Google's Indexing API or any outside service (SPEC §7).
+- Never call any outside service except Google's Indexing API, only when the owner switched it on with their own key, sending only the job's URL (SPEC §7, F10, DECISIONS row 136).
 - Never print JobPosting data that another plugin prints (F6) (SPEC §7).
 - Never print JobPosting data for an expired or closed job, or for a job missing a required field (F4, F5) (SPEC §7).
 - Never return a 404 for an expired job (SPEC §7).
