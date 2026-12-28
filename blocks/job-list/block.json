@@ -16,6 +16,10 @@
 		"employmentType": {
 			"type": "string",
 			"default": ""
+		},
+		"category": {
+			"type": "string",
+			"default": ""
 		}
 	},
 	"supports": {

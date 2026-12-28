@@ -45,6 +45,7 @@ Performant Careers stores no applicant data and sends nothing off your site. Whe
 
 = Unreleased =
 * Jobs can be sorted into categories (Jobs > Categories). Editors pick them in the job editor and the Jobs list shows a Categories column; users who can manage categories create and rename them. Categories have no public pages and are not added to the job data.
+* The "Job list" block can show one category only: pick it under "Category" in the block's settings ("All categories" is the default). Only open jobs that have that category themselves are listed (not those only in a sub-category), and it combines with the employment type. With none open, or a category that no longer exists, the block shows its empty text. Visitors can't change it, and still no script or stylesheet of ours loads.
 * The "Job list" block can show one employment type only: pick it under "Employment type" in the block's settings ("All types" is the default). Jobs of other types, and closed jobs, are not listed; with none of that type open, the block shows its empty text. Visitors can't change it, and still no script or stylesheet of ours loads.
 * The `[perfcareers_jobs]` shortcode shows the same list in the classic editor and page builders, with optional `type` (one employment type) and `empty` (the empty text) attributes. It loads nothing on pages that don't use it.
 
