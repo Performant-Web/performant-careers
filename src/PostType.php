@@ -54,7 +54,8 @@ final class PostType {
 				// SPEC §9 declares the type's own menu only; no "New → Job" node in the admin bar (QUALITY §3, no-nags).
 				'show_in_admin_bar' => false,
 				'rewrite'           => array( 'slug' => 'jobs' ),
-				'supports'          => array( 'title', 'editor', 'revisions' ),
+				// custom-fields is what exposes the meta to REST; the classic Custom Fields box is removed again below.
+				'supports'          => array( 'title', 'editor', 'revisions', 'custom-fields' ),
 				'menu_icon'         => 'dashicons-businessperson',
 				'capability_type'   => $base,
 				'map_meta_cap'      => true,
@@ -153,6 +154,7 @@ final class PostType {
 	 */
 	public function add_meta_box(): void {
 		add_meta_box( 'perfcareers_details', __( 'Job details', 'performant-careers' ), array( $this, 'render' ), self::TYPE, 'normal', 'high' );
+		remove_meta_box( 'postcustom', self::TYPE, 'normal' );
 	}
 
 	/**

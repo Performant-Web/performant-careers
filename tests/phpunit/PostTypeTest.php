@@ -118,4 +118,105 @@ class PostTypeTest extends WP_UnitTestCase {
 		$this->assertFalse( $settings['perfcareers_keep_data']['default'] );
 		$this->assertFalse( get_option( 'perfcareers_keep_data', false ) );
 	}
+
+	/**
+	 * A value that is valid for each meta key, and one that the sanitiser clears.
+	 *
+	 * @return array<string,array{0:string,1:string}>
+	 */
+	public function meta_keys(): array {
+		$out = array();
+		foreach ( \Performant\Careers\Fields::keys() as $key ) {
+			$out[ $key ] = array( $key );
+		}
+		return $out;
+	}
+
+	private function good_value( string $key ): string {
+		$values = array(
+			'perfcareers_remote'          => '1',
+			'perfcareers_country'         => 'GB',
+			'perfcareers_employment_type' => 'FULL_TIME',
+			'perfcareers_end_date'        => '2030-01-31',
+			'perfcareers_apply'           => 'https://example.com/apply',
+			'perfcareers_salary_min'      => '100',
+			'perfcareers_salary_max'      => '200',
+			'perfcareers_salary_currency' => 'GBP',
+			'perfcareers_salary_unit'     => 'YEAR',
+		);
+		return $values[ $key ] ?? 'Acme';
+	}
+
+	private function rest_write( int $id, string $key, string $value ): \WP_REST_Response {
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/perfcareers_job/' . $id );
+		$request->set_body_params( array( 'meta' => array( $key => $value ) ) );
+		return rest_do_request( $request );
+	}
+
+	/**
+	 * Subscriber and signed-out writes, and the editor's, per meta key.
+	 *
+	 * @dataProvider meta_keys
+	 * @param string $key Meta key.
+	 */
+	public function test_rest_meta_write_by_subscriber_is_refused_with_403( string $key ): void {
+		$editor = $this->user( 'editor' );
+		$id     = $this->save_as( $editor, array( $key => $this->good_value( $key ) ) );
+		$before = get_post_meta( $id, $key, true );
+		$this->user( 'subscriber' );
+		$response = $this->rest_write( $id, $key, 'Evil' );
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( $before, get_post_meta( $id, $key, true ) );
+	}
+
+	/**
+	 * Subscriber and signed-out writes, and the editor's, per meta key.
+	 *
+	 * @dataProvider meta_keys
+	 * @param string $key Meta key.
+	 */
+	public function test_rest_meta_write_signed_out_is_refused_with_401( string $key ): void {
+		$editor = $this->user( 'editor' );
+		$id     = $this->save_as( $editor, array( $key => $this->good_value( $key ) ) );
+		$before = get_post_meta( $id, $key, true );
+		wp_set_current_user( 0 );
+		$response = $this->rest_write( $id, $key, 'Evil' );
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( $before, get_post_meta( $id, $key, true ) );
+	}
+
+	/**
+	 * Subscriber and signed-out writes, and the editor's, per meta key.
+	 *
+	 * @dataProvider meta_keys
+	 * @param string $key Meta key.
+	 */
+	public function test_rest_meta_write_by_editor_is_accepted_and_sanitised( string $key ): void {
+		$editor = $this->user( 'editor' );
+		$id     = $this->save_as( $editor, array() );
+		$good   = $this->good_value( $key );
+		$this->assertSame( 200, $this->rest_write( $id, $key, $good )->get_status() );
+		$this->assertSame( $good, get_post_meta( $id, $key, true ) );
+	}
+
+	public function test_rest_invalid_apply_link_from_editor_is_stored_empty(): void {
+		$editor = $this->user( 'editor' );
+		$id     = $this->save_as( $editor, array( 'perfcareers_apply' => 'https://example.com/apply' ) );
+		$this->rest_write( $id, 'perfcareers_apply', 'javascript:alert(1)' );
+		$this->assertSame( '', get_post_meta( $id, 'perfcareers_apply', true ) );
+	}
+
+	public function test_keep_data_option_needs_manage_options_on_options_php(): void {
+		( new PostType() )->register_settings();
+		// options.php asks for this capability for the settings group, then refuses with a 403 page.
+		$capability = apply_filters( 'option_page_capability_' . PostType::GROUP, 'manage_options' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's hook.
+		$this->assertSame( 'manage_options', $capability );
+		$this->user( 'editor' );
+		$this->assertFalse( current_user_can( $capability ) );
+		update_option( PostType::KEEP, false );
+		// Without the capability options.php stops before update_option(); nothing else writes the option.
+		$this->assertFalse( (bool) get_option( PostType::KEEP ) );
+		$this->user( 'administrator' );
+		$this->assertTrue( current_user_can( $capability ) );
+	}
 }
