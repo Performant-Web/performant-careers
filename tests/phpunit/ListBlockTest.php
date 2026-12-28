@@ -9,6 +9,7 @@ namespace Performant\Careers\Tests;
 
 use Performant\Careers\Fields;
 use Performant\Careers\ListBlock;
+use Performant\Careers\PostType;
 use WP_UnitTestCase;
 
 /**
@@ -144,6 +145,89 @@ class ListBlockTest extends WP_UnitTestCase {
 
 		$this->assertSame( 25, substr_count( $html, '<li class="perfcareers-list__item">' ) );
 		$this->assertLessThanOrEqual( 2, $wpdb->num_queries - $before ); // SPEC §10.
+	}
+
+	/**
+	 * A job category.
+	 *
+	 * @param string $slug Slug, also its name.
+	 */
+	private function category( string $slug ): int {
+		return (int) self::factory()->term->create(
+			array(
+				'taxonomy' => PostType::CATEGORY,
+				'name'     => $slug,
+				'slug'     => $slug,
+			)
+		);
+	}
+
+	/**
+	 * Fifty open jobs: the odd ones in category A (the first ten of those FULL_TIME), the even ones in B, with cold
+	 * post, meta and term caches as on a first page view.
+	 *
+	 * @return int[] The ids of the jobs in A.
+	 */
+	private function fifty_open_jobs_half_in_category_a(): array {
+		$a    = $this->category( 'a' );
+		$b    = $this->category( 'b' );
+		$ids  = array();
+		$in_a = array();
+		for ( $i = 1; $i <= 50; $i++ ) {
+			$is_a = 1 === $i % 2;
+			$type = $is_a && count( $in_a ) < 10 ? 'FULL_TIME' : 'PART_TIME';
+			$id   = $this->job( 'Job ' . $i, sprintf( '2025-11-%02d 10:00:00', ( $i % 28 ) + 1 ), array(), array( Fields::EMPLOYMENT_TYPE => $type ) );
+			wp_set_object_terms( $id, $is_a ? $a : $b, PostType::CATEGORY );
+			$ids[] = $id;
+			if ( $is_a ) {
+				$in_a[] = $id;
+			}
+		}
+		array_map( 'clean_post_cache', $ids );
+		clean_term_cache( array( $a, $b ), PostType::CATEGORY );
+		wp_cache_delete( 'last_changed', 'terms' ); // A term lookup cannot hide in the cache.
+		return $in_a;
+	}
+
+	/**
+	 * Whether no plugin script or style is queued.
+	 */
+	private function assert_no_plugin_assets(): void {
+		$this->assertSame( array(), array_values( array_filter( wp_scripts()->queue, static fn( string $handle ): bool => str_contains( $handle, 'performant-careers' ) ) ) );
+		$this->assertSame( array(), array_values( array_filter( wp_styles()->queue, static fn( string $handle ): bool => str_contains( $handle, 'performant-careers' ) ) ) );
+	}
+
+	public function test_fifty_open_jobs_filtered_by_category_cost_two_queries_at_most(): void {
+		global $wpdb;
+		$in_a = $this->fifty_open_jobs_half_in_category_a();
+
+		$before = $wpdb->num_queries;
+		$html   = ListBlock::render_list( array( 'category' => 'a' ), $this->now() );
+
+		$this->assertSame( 25, substr_count( $html, '<li class="perfcareers-list__item">' ) );
+		$this->assertLessThanOrEqual( 2, $wpdb->num_queries - $before ); // SPEC §10 v0.3.
+		foreach ( $in_a as $id ) {
+			$this->assertFalse( wp_cache_get( $id, PostType::CATEGORY . '_relationships' ), 'No category term is loaded for the list.' );
+		}
+		$this->assert_no_plugin_assets();
+	}
+
+	public function test_fifty_open_jobs_filtered_by_category_and_type_cost_two_queries_at_most(): void {
+		global $wpdb;
+		$this->fifty_open_jobs_half_in_category_a();
+
+		$before = $wpdb->num_queries;
+		$html   = ListBlock::render_list(
+			array(
+				'category'       => 'a',
+				'employmentType' => 'FULL_TIME',
+			),
+			$this->now()
+		);
+
+		$this->assertSame( 10, substr_count( $html, '<li class="perfcareers-list__item">' ) );
+		$this->assertLessThanOrEqual( 2, $wpdb->num_queries - $before ); // SPEC §10 v0.3.
+		$this->assert_no_plugin_assets();
 	}
 
 	public function test_filtered_list_enqueues_no_plugin_assets(): void {

@@ -250,6 +250,29 @@ class ListShortcodeTest extends WP_UnitTestCase {
 		$this->assertLessThanOrEqual( 2, $wpdb->num_queries - $before ); // SPEC §10.
 	}
 
+	public function test_fifty_open_jobs_shortcode_category_cost_two_queries_at_most(): void {
+		global $wpdb;
+		$a   = $this->category( 'a' );
+		$b   = $this->category( 'b' );
+		$ids = array();
+		for ( $i = 1; $i <= 50; $i++ ) {
+			$ids[] = $this->job( 'Job ' . $i, sprintf( '2025-11-%02d 10:00:00', ( $i % 28 ) + 1 ) );
+			wp_set_object_terms( (int) end( $ids ), 1 === $i % 2 ? $a : $b, PostType::CATEGORY );
+		}
+		// Cold post, meta and term caches, as on a first page view: a term lookup cannot hide in the cache.
+		array_map( 'clean_post_cache', $ids );
+		clean_term_cache( array( $a, $b ), PostType::CATEGORY );
+		wp_cache_delete( 'last_changed', 'terms' );
+
+		$before = $wpdb->num_queries;
+		$html   = do_shortcode( '[perfcareers_jobs category="a"]' );
+
+		$this->assertSame( 25, substr_count( $html, '<li class="perfcareers-list__item">' ) );
+		$this->assertLessThanOrEqual( 2, $wpdb->num_queries - $before ); // SPEC §10 v0.3.
+		$this->assertSame( array(), array_values( array_filter( wp_scripts()->queue, static fn( string $handle ): bool => str_contains( $handle, 'performant-careers' ) ) ) );
+		$this->assertSame( array(), array_values( array_filter( wp_styles()->queue, static fn( string $handle ): bool => str_contains( $handle, 'performant-careers' ) ) ) );
+	}
+
 	public function test_shortcode_with_fifty_jobs_enqueues_no_plugin_assets(): void {
 		$this->fifty_open_jobs_alternating_type();
 
