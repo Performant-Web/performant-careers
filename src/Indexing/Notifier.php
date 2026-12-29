@@ -121,6 +121,36 @@ final class Notifier {
 	}
 
 	/**
+	 * The last ping result as one plain sentence for the Job details panel; '' when the job was never pinged.
+	 * Plain words, and the cause with its fix (design-guidance 14, 15).
+	 *
+	 * @param WP_Post $post The job.
+	 */
+	public function status_message( WP_Post $post ): string {
+		$status = get_post_meta( $post->ID, self::STATUS, true );
+		if ( ! is_array( $status ) || ! isset( $status['status'] ) ) {
+			return '';
+		}
+		$when = (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) ( $status['time'] ?? 0 ) );
+		$text = trim( (string) ( $status['message'] ?? '' ) );
+		$code = (int) ( $status['code'] ?? 0 );
+		switch ( $status['status'] ) {
+			case 'sent':
+				$change = 'URL_DELETED' === ( $status['type'] ?? '' ) ? __( 'removed', 'performant-careers' ) : __( 'published or changed', 'performant-careers' );
+				/* translators: 1: date and time, 2: "published or changed" or "removed". */
+				return sprintf( __( 'Google was told on %1$s that this job was %2$s.', 'performant-careers' ), $when, $change );
+			case 'http':
+				$detail = '' === $text ? sprintf( 'HTTP %d', $code ) : sprintf( 'HTTP %1$d: %2$s', $code, $text );
+				/* translators: 1: date and time, 2: HTTP status code and Google's message. */
+				return sprintf( __( 'Google did not accept the update on %1$s (%2$s). Check that the service account is an owner of this site in Search Console. Saving the job tries again.', 'performant-careers' ), $when, $detail );
+			case 'unreachable':
+				/* translators: %s: date and time. */
+				return sprintf( __( 'Could not reach Google on %s. Saving the job tries again.', 'performant-careers' ), $when );
+		}
+		return '';
+	}
+
+	/**
 	 * Add one event for the job, unless one is pending.
 	 *
 	 * @param int $post_id Job id.

@@ -53,6 +53,7 @@ Only when you turn on "Tell Google when a job is published, changed or closed" a
 
 = Unreleased =
 * Added the Google Indexing client: with "Tell Google" on and your own key, it gets a one-time token from oauth2.googleapis.com and sends one ping to indexing.googleapis.com with the job's URL and type. It makes no other requests.
+* The Job details panel shows each job's last Google ping, in plain words: when Google was told, or why it did not accept it (with the HTTP code and Google's message) or could not be reached. It is shown only to people who can edit the job, and nothing shows for a job never pinged.
 * Deleting the plugin always removes the Google Indexing API key and any pending Google pings, even with "Keep jobs when the plugin is deleted" ticked; the "Tell Google" setting and each job's last ping result go unless it is ticked. Deactivating clears pending pings, sends nothing and keeps the key and the setting.
 * Deleting the plugin also removes the job categories and their links to jobs, unless "Keep jobs when the plugin is deleted" is ticked (each site on a network follows its own setting).
 * The `[perfcareers_jobs]` shortcode takes a `category` attribute (a category's slug) and lists only the open jobs in that category, as the "Job list" block does. It combines with `type` and `empty`; a slug that doesn't exist shows the empty text.
