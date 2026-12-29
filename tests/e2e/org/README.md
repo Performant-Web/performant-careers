@@ -12,7 +12,7 @@ The shared end-to-end tests every Performant plugin runs. They encode the factor
 | `autoload.spec.ts` | autoloaded options grow by at most 2 KB from before a first activation to after the main flow | present |
 | `frontend-zero.spec.ts` | no added front-end queries; time recorded, not gated (row 109) | present |
 | `textdomain.spec.ts` | no early text-domain loading notices in a non-English locale; our screen's heading translated | with the first screen |
-| `a11y.spec.ts` | axe-core on each of our screens: no serious or critical violations | with the first screen |
+| `a11y.spec.ts` | axe-core on each of our screens: no serious or critical violations | present; Job settings (fresh, refused key) and the Job details panel |
 | `admin-visual.spec.ts` | screenshots of our screens, left-to-right and right-to-left | with the first screen |
 | `no-email.spec.ts` | no `wp_mail()` call SPEC does not name | with the first setting |
 | `conflict.spec.ts` | with Yoast SEO active, one JobPosting on an open job and none on a closed one; a schema plugin that owns the data leaves one (F6) | present |

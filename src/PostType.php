@@ -160,6 +160,7 @@ final class PostType {
 	 */
 	public function render_settings(): void {
 		echo '<div class="wrap"><h1>' . esc_html__( 'Job settings', 'performant-careers' ) . '</h1>';
+		settings_errors(); // Core only prints these on its own Settings screens; without it a refused key says nothing.
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::GROUP );
 		echo '<table class="form-table" role="presentation"><tbody><tr><th scope="row">' . esc_html__( 'Keep data', 'performant-careers' ) . '</th><td><label for="' . esc_attr( self::KEEP ) . '">';
