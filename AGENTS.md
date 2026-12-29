@@ -39,12 +39,12 @@ Follow the factory's [`RISK.md`](https://github.com/Performant-Web/factory/blob/
 
 ## Never (in addition to SPEC §6 and STANDARDS.md §1)
 
-- Never store applicant data (SPEC §7).
-- Never call any outside service except Google's Indexing API, only when the owner switched it on with their own key, sending only the job's URL (SPEC §7, F10, DECISIONS row 136).
-- Never print JobPosting data that another plugin prints (F6) (SPEC §7).
-- Never print JobPosting data for an expired or closed job, or for a job missing a required field (F4, F5) (SPEC §7).
-- Never return a 404 for an expired job (SPEC §7).
-- Never load scripts or styles on pages with no job content (SPEC §7).
+- Never store applicant data (SPEC §6, 1).
+- Never call any outside service except F10's two Google hosts, and only when the owner turned F10 on and saved their own key (SPEC §6, 2; F10; DECISIONS row 136).
+- Never print JobPosting data that another plugin prints (F6) (SPEC §6, 3).
+- Never print JobPosting data for an expired or closed job, or for a job missing a required field (F4, F5) (SPEC §6, 4).
+- Never return a 404 for an expired job (SPEC §6, 5).
+- Never load scripts or styles on pages with no job content (SPEC §6, 6).
 - Never send data off the site for us. No telemetry, opt-in or not (factory#339). Support context comes from the Copy diagnostics block the user pastes.
 - Never push to `main`, add `lead-approved` or `mike-approved` yourself, or change CI to make a failing test pass.
 
