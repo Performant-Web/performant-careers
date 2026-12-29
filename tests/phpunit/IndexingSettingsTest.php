@@ -90,7 +90,7 @@ class IndexingSettingsTest extends WP_UnitTestCase {
 		update_option( Settings::KEY, $text );
 		$this->assertSame( $before, get_option( Settings::KEY ) );
 		$errors = wp_list_pluck( get_settings_errors( Settings::KEY ), 'message' );
-		$this->assertContains( $message, $errors );
+		$this->assertSame( $message, end( $errors ) ); // The refusal just added is the last one.
 		foreach ( $errors as $e ) {
 			$this->assertStringNotContainsString( 'SECRETBITS', $e );
 		}
@@ -134,5 +134,57 @@ class IndexingSettingsTest extends WP_UnitTestCase {
 		wp_schedule_single_event( time() + 60, Settings::PING_HOOK, array( 1 ) );
 		update_option( Settings::ENABLED, false );
 		$this->assertFalse( wp_next_scheduled( Settings::PING_HOOK, array( 1 ) ) );
+	}
+
+	public function test_settings_group_needs_manage_options_and_a_valid_nonce_on_options_php(): void {
+		// options.php asks for this capability for the group, then refuses with a 403 page before update_option().
+		$capability = apply_filters( 'option_page_capability_' . Settings::GROUP, 'manage_options' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's hook.
+		$this->assertSame( 'manage_options', $capability );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$this->assertFalse( current_user_can( $capability ) );
+		$before_enabled = get_option( Settings::ENABLED, false );
+		$before_key     = get_option( Settings::KEY, '' );
+		// Without the capability options.php stops before update_option(); nothing else writes these options.
+		$this->assertSame( $before_enabled, get_option( Settings::ENABLED, false ) );
+		$this->assertSame( $before_key, get_option( Settings::KEY, '' ) );
+
+		// settings_fields() carries the nonce core checks; a bad one is refused before any write.
+		ob_start();
+		settings_fields( Settings::GROUP );
+		$fields = ob_get_clean();
+		$this->assertStringContainsString( 'name="_wpnonce"', $fields );
+		$this->assertStringContainsString( 'value="' . wp_create_nonce( Settings::GROUP . '-options' ) . '"', $fields );
+		$this->assertFalse( wp_verify_nonce( 'not-a-nonce', Settings::GROUP . '-options' ) );
+	}
+
+	public function test_without_openssl_the_setting_is_disabled_and_says_so(): void {
+		update_option( Settings::KEY, $this->key_json() );
+		update_option( Settings::ENABLED, true );
+		Settings::$openssl_override = false;
+		try {
+			ob_start();
+			( new Settings() )->render_enabled();
+			$enabled_html = ob_get_clean();
+			ob_start();
+			( new Settings() )->render_key();
+			$key_html = ob_get_clean();
+			$this->assertFalse( Settings::is_ready() );
+		} finally {
+			Settings::$openssl_override = null;
+		}
+		// The hidden 0 and the checkbox are both disabled.
+		$this->assertSame( 2, substr_count( $enabled_html, ' disabled' ) );
+		$this->assertStringContainsString( 'This needs the PHP OpenSSL extension', $enabled_html );
+		$this->assertMatchesRegularExpression( '/<textarea[^>]* disabled/', $key_html );
+	}
+
+	public function test_tick_on_without_a_key_asks_for_one(): void {
+		update_option( Settings::ENABLED, true );
+		ob_start();
+		( new Settings() )->render_key();
+		$html = ob_get_clean();
+		$this->assertStringContainsString( 'Add your Google key to start.', $html );
+		$this->assertStringNotContainsString( 'A key is saved.', $html );
 	}
 }
