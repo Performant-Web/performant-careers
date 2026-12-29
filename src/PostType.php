@@ -238,6 +238,11 @@ final class PostType {
 		$this->row( Fields::SALARY_CURRENCY, __( 'Currency (such as GBP)', 'performant-careers' ), $this->input( Fields::SALARY_CURRENCY, $value( Fields::SALARY_CURRENCY ), 'text', 'maxlength="3"' ) );
 		$this->row( Fields::SALARY_UNIT, __( 'Salary period', 'performant-careers' ), $this->select( Fields::SALARY_UNIT, Fields::SALARY_UNITS, $value( Fields::SALARY_UNIT ) ) );
 		echo '</tbody></table>';
+
+		$ping = ( new Indexing\Notifier() )->status_message( $post );
+		if ( '' !== $ping ) {
+			echo '<p class="perfcareers-indexing-status description">' . esc_html( $ping ) . '</p>';
+		}
 	}
 
 	/**
