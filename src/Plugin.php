@@ -35,6 +35,7 @@ final class Plugin {
 		( new ListBlock() )->hook();
 		( new ListShortcode() )->hook();
 		( new JobData\Printer() )->hook();
+		( new Indexing\Settings() )->hook();
 
 		/**
 		 * Fires once the plugin has booted.

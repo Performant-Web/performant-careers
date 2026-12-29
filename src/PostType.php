@@ -166,6 +166,7 @@ final class PostType {
 		echo '<input type="hidden" name="' . esc_attr( self::KEEP ) . '" value="0" />';
 		echo '<input type="checkbox" id="' . esc_attr( self::KEEP ) . '" name="' . esc_attr( self::KEEP ) . '" value="1" ' . checked( (bool) get_option( self::KEEP, false ), true, false ) . ' /> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- checked() returns a fixed attribute.
 		echo esc_html__( 'Keep jobs when the plugin is deleted', 'performant-careers' ) . '</label></td></tr></tbody></table>';
+		do_settings_sections( 'perfcareers-settings' );
 		submit_button();
 		echo '</form></div>';
 	}
