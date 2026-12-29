@@ -10,6 +10,7 @@ namespace Performant\Careers\Tests;
 use Performant\Careers\Indexing\Notifier;
 use Performant\Careers\Indexing\Settings;
 use Performant\Careers\PostType;
+use PHPUnit\Framework\ExpectationFailedException;
 use WP_Error;
 use WP_UnitTestCase;
 
@@ -124,6 +125,40 @@ class IndexingSecretTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'PRIVATE KEY', $text, "A PEM header leaked in $where." );
 	}
 
+	/**
+	 * Positive control: the scan must fail when the key is present, or every negative check above proves nothing.
+	 */
+	public function test_scan_fails_when_the_key_body_is_present(): void {
+		$this->expectException( ExpectationFailedException::class );
+		$this->assert_clean( '<p>' . $this->needles[1] . '</p>', 'the control' );
+	}
+
+	/**
+	 * Positive control: the scan must fail when only the PEM header is present.
+	 */
+	public function test_scan_fails_when_a_pem_header_is_present(): void {
+		$this->expectException( ExpectationFailedException::class );
+		$this->assert_clean( '-----BEGIN PRIVATE KEY-----', 'the control' );
+	}
+
+	/**
+	 * Positive control: the recorder used by the front-end test sees an outside request when one is made.
+	 */
+	public function test_request_recorder_sees_an_outside_request(): void {
+		$seen = array();
+		add_filter(
+			'pre_http_request',
+			static function ( $pre, $args, $url ) use ( &$seen ) {
+				$seen[] = (string) $url;
+				return new WP_Error( 'blocked', 'control' );
+			},
+			10,
+			3
+		);
+		wp_remote_get( 'https://example.invalid/' );
+		$this->assertSame( array( 'https://example.invalid/' ), $seen );
+	}
+
 	public function test_settings_and_job_panel_html_do_not_hold_the_key(): void {
 		update_option( Settings::KEY, $this->key_json() );
 		$id = $this->job();
@@ -191,11 +226,17 @@ class IndexingSecretTest extends WP_UnitTestCase {
 				)
 			),
 		);
+
+		$messages = array();
 		foreach ( $bad as $text ) {
+			global $wp_settings_errors;
+			$wp_settings_errors = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test isolation: clears the errors of the previous input.
 			update_option( Settings::KEY, $text );
+			$errors = get_settings_errors( Settings::KEY );
+			$this->assertCount( 1, $errors, 'Each bad key adds exactly one settings error.' );
+			$messages[] = (string) $errors[0]['message'];
 		}
-		$messages = wp_list_pluck( get_settings_errors( Settings::KEY ), 'message' );
-		$this->assertNotEmpty( $messages );
+		$this->assertCount( 4, $messages );
 		$this->assert_clean( implode( "\n", $messages ), 'a settings error' );
 	}
 
@@ -205,6 +246,7 @@ class IndexingSecretTest extends WP_UnitTestCase {
 	public function test_debug_log_does_not_hold_the_key_after_failed_pings(): void {
 		$log = wp_tempnam( 'perfcareers-log' );
 		ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Captures PHP's log for this test.
+		error_log( 'perfcareers-control-marker' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Positive control: the capture must see this.
 		update_option( Settings::KEY, $this->key_json() );
 		update_option( Settings::ENABLED, true );
 		$id      = $this->job();
@@ -226,6 +268,7 @@ class IndexingSecretTest extends WP_UnitTestCase {
 
 		$logged = (string) file_get_contents( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A temp file.
 		unlink( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- A temp file.
+		$this->assertStringContainsString( 'perfcareers-control-marker', $logged, 'The log capture recorded nothing.' );
 		$this->assert_clean( $logged, 'debug.log' );
 	}
 
