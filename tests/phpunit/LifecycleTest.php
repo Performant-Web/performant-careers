@@ -38,13 +38,28 @@ class LifecycleTest extends WP_UnitTestCase {
 			)
 		);
 		wp_schedule_event( time() + 60, 'daily', 'perfcareers_expire' );
-		$this->assertNotFalse( wp_next_scheduled( 'perfcareers_expire' ) );
+		wp_schedule_single_event( time() + 60, 'perfcareers_indexing_ping', array( $id ) );
+		update_option( 'perfcareers_indexing_enabled', 1 );
+		update_option( 'perfcareers_indexing_key', '{"private_key":"x"}' );
+		update_post_meta( $id, 'perfcareers_indexing_status', 'sent' );
+		$requests = 0;
+		$count    = static function ( $pre ) use ( &$requests ) {
+			++$requests;
+			return $pre;
+		};
+		add_filter( 'pre_http_request', $count );
 
 		Lifecycle::deactivate();
 
+		remove_filter( 'pre_http_request', $count );
 		$this->assertFalse( wp_next_scheduled( 'perfcareers_expire' ) );
+		$this->assertFalse( wp_next_scheduled( 'perfcareers_indexing_ping', array( $id ) ) );
 		$this->assertSame( 'perfcareers_job', get_post_type( $id ) );
 		$this->assertSame( 'Leeds', get_post_meta( $id, 'perfcareers_location', true ) );
+		$this->assertSame( 'sent', get_post_meta( $id, 'perfcareers_indexing_status', true ) );
+		$this->assertSame( '1', (string) get_option( 'perfcareers_indexing_enabled' ) );
+		$this->assertSame( '{"private_key":"x"}', get_option( 'perfcareers_indexing_key' ) );
+		$this->assertSame( 0, $requests, 'deactivation sends nothing' );
 	}
 
 	public function test_network_activation_clears_rules_on_every_site(): void {

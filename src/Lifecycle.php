@@ -16,6 +16,8 @@ final class Lifecycle {
 
 	const EXPIRE_HOOK = 'perfcareers_expire';
 
+	const INDEXING_PING_HOOK = 'perfcareers_indexing_ping';
+
 	/**
 	 * Hook the new-site handler. Runs on every load, so a site created while the plugin is network active is covered.
 	 */
@@ -113,10 +115,11 @@ final class Lifecycle {
 	}
 
 	/**
-	 * Remove the expiry event on the current site.
+	 * Remove the expiry and pending Indexing API ping events on the current site. Nothing is sent.
 	 */
 	private static function clear_events(): void {
 		wp_unschedule_hook( self::EXPIRE_HOOK );
+		wp_unschedule_hook( self::INDEXING_PING_HOOK );
 	}
 
 	/**
