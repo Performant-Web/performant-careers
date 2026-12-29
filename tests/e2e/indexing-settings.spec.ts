@@ -44,6 +44,9 @@ test.describe( 'Tell Google settings (F10)', () => {
 		await page.getByRole( 'button', { name: 'Save Changes' } ).click();
 
 		await expect( page.getByText( 'A key is saved.' ) ).toBeVisible();
+		// Control: the slice we look for is real, and it came from the key we submitted.
+		expect( body.slice( 60, 100 ) ).toHaveLength( 40 );
+		expect( privateKey.replace( /\s+/g, '' ) ).toContain( body.slice( 60, 100 ) );
 		const html = await page.content();
 		expect( html ).not.toContain( body );
 		expect( html ).not.toContain( body.slice( 60, 100 ) );
