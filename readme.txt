@@ -58,6 +58,7 @@ Nothing else is sent. Google's terms: https://developers.google.com/terms and pr
 == Changelog ==
 
 = Unreleased =
+* Fixed: a key Google refuses now shows its error on Jobs > Settings; before, the page printed no settings notices.
 * "Tell Google when a job is published, changed or closed" (Jobs > Settings, off by default): with your own Google service-account key, the site tells Google's Indexing API in the background when a job is published, changed, closed or removed. The readme's Privacy and External services sections say what is sent and when.
 * Added the Google Indexing client: with "Tell Google" on and your own key, it gets a one-time token from oauth2.googleapis.com and sends one ping to indexing.googleapis.com with the job's URL and type. It makes no other requests.
 * The Job details panel shows each job's last Google ping, in plain words: when Google was told, or why it did not accept it (with the HTTP code and Google's message) or could not be reached. It is shown only to people who can edit the job, and nothing shows for a job never pinged.
