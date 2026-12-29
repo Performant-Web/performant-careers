@@ -1,6 +1,6 @@
 <?php
 /**
- * Uninstall: removes jobs, their fields, the scheduled events and the option, unless "Keep data" is
+ * Uninstall: removes jobs, their fields, the categories, the scheduled events and the option, unless "Keep data" is
  * ticked, site by site on multisite (SPEC §14).
  *
  * @package Performant\Careers
@@ -22,6 +22,17 @@ $perfcareers_uninstall_site = static function () {
 		return;
 	}
 
+	// Registered first, so deleting a job also removes its category links and get_terms() finds the terms.
+	register_taxonomy(
+		'perfcareers_category',
+		'perfcareers_job',
+		array(
+			'hierarchical' => true,
+			'public'       => false,
+			'rewrite'      => false,
+		)
+	);
+
 	// Batches of 100, so a large site finishes. Revisions go with their job.
 	do {
 		$ids = get_posts(
@@ -38,6 +49,28 @@ $perfcareers_uninstall_site = static function () {
 			wp_delete_post( (int) $id, true );
 		}
 	} while ( ! empty( $ids ) );
+
+	// Categories, in batches of 100; wp_delete_term() also removes any link left to a post that is not a job.
+	do {
+		$term_ids = get_terms(
+			array(
+				'taxonomy'   => 'perfcareers_category',
+				'hide_empty' => false,
+				'fields'     => 'ids',
+				'number'     => 100,
+				'orderby'    => 'term_id',
+			)
+		);
+		$deleted  = 0;
+		foreach ( is_array( $term_ids ) ? $term_ids : array() as $term_id ) {
+			if ( true === wp_delete_term( (int) $term_id, 'perfcareers_category' ) ) {
+				++$deleted;
+			}
+		}
+	} while ( $deleted > 0 ); // Stops when none is left, or none could be deleted.
+	unregister_taxonomy( 'perfcareers_category' );
+	// WordPress caches the term hierarchy in an option and writes it again after each delete.
+	delete_option( 'perfcareers_category_children' );
 
 	// Any field left on a post that is not a job.
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE %s", $wpdb->esc_like( 'perfcareers_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- A one-off cleanup.
