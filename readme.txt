@@ -45,6 +45,7 @@ Performant Careers stores no applicant data and sends nothing off your site. Whe
 == Changelog ==
 
 = Unreleased =
+* Deleting the plugin always removes the Google Indexing API key and any pending Google pings, even with "Keep jobs when the plugin is deleted" ticked; the "Tell Google" setting and each job's last ping result go unless it is ticked. Deactivating clears pending pings, sends nothing and keeps the key and the setting.
 * Deleting the plugin also removes the job categories and their links to jobs, unless "Keep jobs when the plugin is deleted" is ticked (each site on a network follows its own setting).
 * The `[perfcareers_jobs]` shortcode takes a `category` attribute (a category's slug) and lists only the open jobs in that category, as the "Job list" block does. It combines with `type` and `empty`; a slug that doesn't exist shows the empty text.
 * Jobs can be sorted into categories (Jobs > Categories). Editors pick them in the job editor and the Jobs list shows a Categories column; users who can manage categories create and rename them. Categories have no public pages and are not added to the job data.

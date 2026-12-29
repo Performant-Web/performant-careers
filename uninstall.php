@@ -1,7 +1,7 @@
 <?php
 /**
- * Uninstall: removes jobs, their fields, the categories, the scheduled events and the option, unless "Keep data" is
- * ticked, site by site on multisite (SPEC §14).
+ * Uninstall: removes jobs, their fields, the categories and the options, unless "Keep data" is ticked, site by site on
+ * multisite (SPEC §14). Scheduled events and the Google Indexing API key always go.
  *
  * @package Performant\Careers
  */
@@ -17,6 +17,9 @@ $perfcareers_uninstall_site = static function () {
 	global $wpdb;
 
 	wp_unschedule_hook( 'perfcareers_expire' );
+	wp_unschedule_hook( 'perfcareers_indexing_ping' );
+	// A secret is never left behind, even with "Keep data" (STANDARDS §3).
+	delete_option( 'perfcareers_indexing_key' );
 
 	if ( get_option( 'perfcareers_keep_data' ) ) {
 		return;
@@ -75,6 +78,7 @@ $perfcareers_uninstall_site = static function () {
 	// Any field left on a post that is not a job.
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE %s", $wpdb->esc_like( 'perfcareers_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- A one-off cleanup.
 
+	delete_option( 'perfcareers_indexing_enabled' );
 	delete_option( 'perfcareers_keep_data' );
 };
 

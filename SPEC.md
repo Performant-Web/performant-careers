@@ -296,7 +296,7 @@ Edge cases: end date today at midnight in another time zone; a job in draft or p
 ## 14. Install, upgrade, deactivate, uninstall
 
 - Install: registers the type and flushes rewrite rules once. Deactivate: removes the scheduled events and loses no data. Upgrade: no earlier version; re-schedule events on upgrade.
-- Uninstall: removes jobs, fields, events and the option, unless "keep data" is ticked. **v0.3:** also removes the category terms and their links to jobs (taxonomy `perfcareers_category`), under the same rule. **v0.3 (F10):** removes `perfcareers_indexing_enabled`, the job meta `perfcareers_indexing_status` and pending `perfcareers_indexing_ping` events under the same rule, and always removes the key `perfcareers_indexing_key`, even with "keep data" (a secret is not left behind). Deactivate clears pending ping events and sends nothing.
+- Uninstall: removes jobs, fields, events and the option, unless "keep data" is ticked. **v0.3:** also removes the category terms and their links to jobs (taxonomy `perfcareers_category`), under the same rule. **v0.3 (F10):** removes `perfcareers_indexing_enabled` and the job meta `perfcareers_indexing_status` under the same rule, and always removes the key `perfcareers_indexing_key` and pending `perfcareers_indexing_ping` events, even with "keep data" (a secret is not left behind; events go as `perfcareers_expire` events do, issue #88). Deactivate clears pending ping events and sends nothing.
 
 ## 15. Open questions
 

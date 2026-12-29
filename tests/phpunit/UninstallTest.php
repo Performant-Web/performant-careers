@@ -88,6 +88,18 @@ class UninstallTest extends WP_UnitTestCase {
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->term_relationships} tr JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE tt.term_id IN ({$in})" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL -- integers only.
 	}
 
+	/**
+	 * F10's setting, key, a job's ping status and a pending ping (SPEC §9).
+	 *
+	 * @param int $job The job ID.
+	 */
+	private function indexing( int $job ): void {
+		update_option( 'perfcareers_indexing_enabled', 1 );
+		update_option( 'perfcareers_indexing_key', '{"private_key":"x"}' );
+		update_post_meta( $job, 'perfcareers_indexing_status', 'sent' );
+		wp_schedule_single_event( time() + 600, 'perfcareers_indexing_ping', array( $job ) );
+	}
+
 	private function count_jobs(): int {
 		global $wpdb;
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'perfcareers_job'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -109,6 +121,7 @@ class UninstallTest extends WP_UnitTestCase {
 			)
 		); // A revision.
 		wp_schedule_single_event( time() + 600, 'perfcareers_expire', array( $ids[0] ) );
+		$this->indexing( $ids[0] );
 		update_option( 'perfcareers_keep_data', 0 );
 
 		$this->uninstall();
@@ -121,6 +134,9 @@ class UninstallTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $this->count_rows( $GLOBALS['wpdb']->terms, 'term_id', $terms ) );
 		$this->assertFalse( get_option( 'perfcareers_category_children' ), 'the term hierarchy cache WordPress keeps in an option' );
 		$this->assertSame( 0, $this->count_rows( $GLOBALS['wpdb']->term_relationships, 'term_taxonomy_id', $tt ) );
+		$this->assertFalse( get_option( 'perfcareers_indexing_enabled' ) );
+		$this->assertFalse( get_option( 'perfcareers_indexing_key' ) );
+		$this->assertFalse( wp_next_scheduled( 'perfcareers_indexing_ping', array( $ids[0] ) ) );
 	}
 
 	public function test_keep_data_keeps_jobs_and_meta_but_clears_events(): void {
@@ -128,12 +144,17 @@ class UninstallTest extends WP_UnitTestCase {
 		$this->job( 'draft' );
 		$terms = $this->categories( $publish );
 		wp_schedule_single_event( time() + 600, 'perfcareers_expire', array( $publish ) );
+		$this->indexing( $publish );
 		update_option( 'perfcareers_keep_data', 1 );
 
 		$this->uninstall();
 
 		$this->assertSame( 2, $this->count_jobs() );
-		$this->assertSame( 2, $this->count_meta() );
+		$this->assertSame( 3, $this->count_meta(), 'two locations and the indexing status' );
+		$this->assertSame( 'sent', get_post_meta( $publish, 'perfcareers_indexing_status', true ) );
+		$this->assertSame( '1', (string) get_option( 'perfcareers_indexing_enabled' ) );
+		$this->assertFalse( get_option( 'perfcareers_indexing_key' ), 'the key goes even with Keep data' );
+		$this->assertFalse( wp_next_scheduled( 'perfcareers_indexing_ping', array( $publish ) ) );
 		$this->assertFalse( wp_next_scheduled( 'perfcareers_expire', array( $publish ) ) );
 		$this->assertSame( '1', (string) get_option( 'perfcareers_keep_data' ) );
 		$this->assertSame( 2, $this->count_term_taxonomy() );
@@ -156,6 +177,8 @@ class UninstallTest extends WP_UnitTestCase {
 			switch_to_blog( $blog );
 			$terms[ $blog ] = $this->categories( $this->job( 'publish' ) );
 			update_option( 'perfcareers_keep_data', $flag );
+			update_option( 'perfcareers_indexing_enabled', 1 );
+			update_option( 'perfcareers_indexing_key', '{"private_key":"x"}' );
 			restore_current_blog();
 		}
 
@@ -165,12 +188,16 @@ class UninstallTest extends WP_UnitTestCase {
 		$this->assertSame( 1, $this->count_jobs() );
 		$this->assertSame( 2, $this->count_term_taxonomy() );
 		$this->assertSame( 2, $this->count_links( $terms[ $keep ] ) );
+		$this->assertSame( '1', (string) get_option( 'perfcareers_indexing_enabled' ) );
+		$this->assertFalse( get_option( 'perfcareers_indexing_key' ) );
 		restore_current_blog();
 		switch_to_blog( $drop );
 		$this->assertSame( 0, $this->count_jobs() );
 		$this->assertSame( 0, $this->count_meta() );
 		$this->assertSame( 0, $this->count_term_taxonomy() );
 		$this->assertSame( 0, $this->count_rows( $GLOBALS['wpdb']->terms, 'term_id', $terms[ $drop ] ) );
+		$this->assertFalse( get_option( 'perfcareers_indexing_enabled' ) );
+		$this->assertFalse( get_option( 'perfcareers_indexing_key' ) );
 		restore_current_blog();
 	}
 }
