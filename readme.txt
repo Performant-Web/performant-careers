@@ -40,11 +40,19 @@ Deleting the plugin removes every job (published, draft and in the Bin) with its
 
 == Privacy ==
 
-Performant Careers stores no applicant data and sends nothing off your site. When a job's apply link is a `mailto:` address, that address is shown as text on the job page.
+Performant Careers stores no applicant data and, unless you turn on "Tell Google" (off by default), sends nothing off your site. When a job's apply link is a `mailto:` address, that address is shown as text on the job page.
+
+== External services ==
+
+Only when you turn on "Tell Google when a job is published, changed or closed" and save your own Google service-account key, the plugin contacts two Google hosts. Nothing is sent otherwise.
+
+* `oauth2.googleapis.com`: one request to get a short-lived access token, carrying an assertion signed with your key (the service account's email, the Indexing API scope, issue and expiry times). No job or site data. The token is used once and not stored. [Terms](https://policies.google.com/terms), [Privacy](https://policies.google.com/privacy).
+* `indexing.googleapis.com`: one request per ping, carrying only the job's public URL and the type (updated or deleted), so Google can crawl it sooner. [Terms](https://policies.google.com/terms), [Privacy](https://policies.google.com/privacy).
 
 == Changelog ==
 
 = Unreleased =
+* Added the Google Indexing client: with "Tell Google" on and your own key, it gets a one-time token from oauth2.googleapis.com and sends one ping to indexing.googleapis.com with the job's URL and type. It makes no other requests.
 * Deleting the plugin always removes the Google Indexing API key and any pending Google pings, even with "Keep jobs when the plugin is deleted" ticked; the "Tell Google" setting and each job's last ping result go unless it is ticked. Deactivating clears pending pings, sends nothing and keeps the key and the setting.
 * Deleting the plugin also removes the job categories and their links to jobs, unless "Keep jobs when the plugin is deleted" is ticked (each site on a network follows its own setting).
 * The `[perfcareers_jobs]` shortcode takes a `category` attribute (a category's slug) and lists only the open jobs in that category, as the "Job list" block does. It combines with `type` and `empty`; a slug that doesn't exist shows the empty text.

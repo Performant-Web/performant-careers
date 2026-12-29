@@ -5,5 +5,7 @@
 		"hirezoot",
 		"simple job board"
 	],
-	"allowedHosts": []
+	"allowedHosts": [
+		"www.googleapis.com"
+	]
 }
