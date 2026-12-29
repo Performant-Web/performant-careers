@@ -8,12 +8,14 @@ const PLUGIN = 'performant-careers/performant-careers';
 
 type Entry = { key: string; label: string };
 
-// SPEC §9 "Admin UI": the type's own menu (added by PostType, #17) and the Keep data setting under it (#26).
+// SPEC §9 "Admin UI": the type's own menu (added by PostType, #17), the Keep data setting under it (#26)
+// and the Categories screen of the category taxonomy (F9, #91; its show_in_menu puts it under Jobs).
 const JOBS = 'edit.php?post_type=perfcareers_job';
 const OURS: Entry[] = [
 	{ key: JOBS, label: 'Jobs' },
 	{ key: `${ JOBS } → ${ JOBS }`, label: 'All Jobs' },
 	{ key: `${ JOBS } → post-new.php?post_type=perfcareers_job`, label: 'Add New Job' },
+	{ key: `${ JOBS } → edit-tags.php?taxonomy=perfcareers_category&post_type=perfcareers_job`, label: 'Categories' },
 	{ key: `${ JOBS } → ${ JOBS }&page=perfcareers-settings`, label: 'Settings' },
 ];
 
