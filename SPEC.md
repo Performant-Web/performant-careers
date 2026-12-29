@@ -210,7 +210,7 @@ Visitor-facing category filters, category archive pages and search stay not doin
 | Pending ping per job (**v0.3**, F10) | cron `perfcareers_indexing_ping`, single event | none | yes |
 
 - **Hooks and REST:** the type is `show_in_rest`, so the block editor and the standard REST routes work; no custom routes. Filters: `perfcareers_owns_jobposting`, `perfcareers_jobposting( array $data, WP_Post $post )`, `perfcareers_capability`.
-- **Admin UI:** the type's own menu; one meta box or sidebar panel for the fields; one setting, "Keep data", on the type's screen. Empty state: "No jobs yet. Add one."
+- **Admin UI:** the type's own menu; one meta box or sidebar panel for the fields; one setting, "Keep data", on the type's screen; from v0.3 a Categories screen under the same menu (F9, the taxonomy's own admin list). Empty state: "No jobs yet. Add one."
 - **Component → flows map:**
 
 | Component | Flows | Roles |
