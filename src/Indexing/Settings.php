@@ -20,6 +20,14 @@ final class Settings {
 	const REMOVE    = 'perfcareers_indexing_key_remove';
 
 	/**
+	 * Tests only: forces the OpenSSL answer so the no-OpenSSL screen can be checked. Null means detect.
+	 *
+	 * @internal
+	 * @var bool|null
+	 */
+	public static ?bool $openssl_override = null;
+
+	/**
 	 * Hook the setting, its fields and the clean-up of pending pings.
 	 */
 	public function hook(): void {
@@ -69,6 +77,9 @@ final class Settings {
 	 * Whether PHP can sign.
 	 */
 	private static function has_openssl(): bool {
+		if ( null !== self::$openssl_override ) {
+			return self::$openssl_override;
+		}
 		return function_exists( 'openssl_sign' );
 	}
 
