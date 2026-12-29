@@ -77,7 +77,7 @@ Chosen from the competitors' names and the seed searches in the research (volume
 ## 6. Must never
 
 1. Store applicant data: no form, no uploads, no applicant table. Applying is a link or an email address.
-2. Call any outside service unless the owner switched it on and gave their own key; the only one is Google's Indexing API, with the job's URL only (F10; DECISIONS row 136, issue #81).
+2. Call any outside service unless the owner switched it on and gave their own key. The only one is Google, for F10: a token request to `oauth2.googleapis.com` (an assertion signed with the owner's key, no job or site data) and a ping to `indexing.googleapis.com` with the job's URL and the update type only (F10; DECISIONS row 136, issues #81 and #83).
 3. Print JobPosting data that another plugin prints (F6).
 4. Print JobPosting data for an expired or closed job, or for a job missing a required field (F4, F5).
 5. Return a 404 for an expired job.
