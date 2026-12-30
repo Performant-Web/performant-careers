@@ -1,4 +1,5 @@
 === Performant Careers ===
+Contributors: performantweb
 Tags: careers, jobs, job listing, job posting, schema
 Requires at least: 6.8
 Tested up to: 7.2
