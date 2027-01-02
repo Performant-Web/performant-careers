@@ -15,6 +15,15 @@ use WP_UnitTestCase;
  */
 class PostTypeTest extends WP_UnitTestCase {
 
+	/**
+	 * Register the type and its meta for every test. The WordPress 6.8 test suite removes every registered
+	 * meta key after each test (newer suites restore them), so the registration made at init is gone after the first test.
+	 */
+	public function set_up() {
+		parent::set_up();
+		( new PostType() )->register();
+	}
+
 	public function tear_down() {
 		remove_all_filters( 'perfcareers_capability' );
 		( new PostType() )->register();
